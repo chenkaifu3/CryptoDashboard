@@ -1,0 +1,3894 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Crypto Dashboard v7.2 (Mobile UI)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='75' fill='%2322D3EE'>◈</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        :root {
+            --bg-body: #050507;
+            /* Darker, deeper background */
+            --bg-panel: rgba(20, 20, 24, 0.6);
+            /* Glassmorphic panel */
+            --bg-hover: rgba(255, 255, 255, 0.05);
+            --bg-active: rgba(255, 255, 255, 0.1);
+            --accent-cyan: #22D3EE;
+            --accent-glow: rgba(34, 211, 238, 0.4);
+            --accent-green: #34D399;
+            --accent-red: #F87171;
+            --text-main: #FFFFFF;
+            --text-muted: #94A3B8;
+            --border-color: rgba(255, 255, 255, 0.08);
+            /* Softer border */
+            --font-main: 'Inter', system-ui, -apple-system, sans-serif;
+            --nav-height: 64px;
+            --glass-blur: blur(16px);
+            --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Ambient Background Glow */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -20%;
+            left: -20%;
+            width: 80%;
+            height: 80%;
+            background: radial-gradient(circle, rgba(34, 211, 238, 0.08) 0%, transparent 60%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -20%;
+            right: -20%;
+            width: 80%;
+            height: 80%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.08) 0%, transparent 60%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ==================== 桌面端默认样式 ==================== */
+        .sidebar {
+            width: 260px;
+            background: rgba(11, 11, 15, 0.8);
+            backdrop-filter: var(--glass-blur);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            flex-shrink: 0;
+            z-index: 50;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+            text-shadow: 0 0 15px rgba(34, 211, 238, 0.2);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-main);
+        }
+
+        .nav-item.active {
+            background: var(--bg-active);
+            color: var(--text-main);
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.3s ease-out;
+            padding-bottom: 40px;
+        }
+
+        .view-section.active-view {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        /* 刷新计时器 */
+        .refresh-timer {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-ring {
+            position: relative;
+            width: 20px;
+            height: 20px;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s;
+            transform-origin: 50% 50%;
+            stroke: var(--accent-cyan);
+            stroke-width: 3;
+            fill: transparent;
+        }
+
+        .refresh-text {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* 概览卡片 Grid */
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(34, 211, 238, 0.3);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+        }
+
+        .stat-card.active-coin {
+            border-color: var(--accent-cyan);
+            background: rgba(34, 211, 238, 0.05);
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.1);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-top: auto;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        .up {
+            color: var(--accent-green);
+        }
+
+        .down {
+            color: var(--accent-red);
+        }
+
+        .chart-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            height: 65vh;
+            min-height: 500px;
+            max-height: 800px;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--card-shadow);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .time-filters {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            gap: 2px;
+        }
+
+        .time-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 6px 16px;
+            font-size: 13px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .time-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .time-btn.active {
+            background: rgba(34, 211, 238, 0.15);
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 8px 12px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* 按钮样式 */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, #06B6D4 100%);
+            color: #000;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(34, 211, 238, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(34, 211, 238, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* 持仓表单项 */
+        .portfolio-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+            background: var(--bg-hover);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .portfolio-coin-name {
+            font-weight: 600;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .portfolio-input {
+            background: #000;
+            border: 1px solid var(--border-color);
+            padding: 8px 10px;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 13px;
+            height: 36px;
+            box-sizing: border-box;
+            width: 100%;
+        }
+
+        .portfolio-select {
+            background: var(--bg-active);
+            border: 1px solid var(--border-color);
+            padding: 8px 10px;
+            border-radius: 6px;
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 13px;
+            height: 36px;
+            width: 100%;
+        }
+
+        .portfolio-remove-icon {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--accent-red);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            height: 36px;
+            width: 36px;
+        }
+
+        .portfolio-remove-icon:hover {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--accent-red);
+        }
+
+        .portfolio-coin-label,
+        .portfolio-input-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+            border-radius: 8px;
+            background: var(--bg-hover);
+            border: 1px solid var(--border-color);
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .legend-info {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* ==================== 移动端适配 (竖屏重点优化) ==================== */
+        /* ==================== 移动端适配 (终极强制修复版) ==================== */
+        @media (max-width: 1024px) {
+
+            /* 基础重置 */
+            body {
+                flex-direction: column;
+                height: 100vh;
+                overflow: hidden;
+            }
+
+            /* 1. 底部导航栏容器 */
+            .sidebar {
+                position: fixed !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                /* 让内容撑开高度 */
+                min-height: 60px;
+
+                /* 布局重置 */
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: stretch !important;
+
+                padding: 0 !important;
+                padding-top: 6px !important;
+                /* 适配 iPhone 底部黑条 */
+                padding-bottom: env(safe-area-inset-bottom) !important;
+
+                border-right: none !important;
+                border-top: 1px solid var(--border-color) !important;
+                background: rgba(11, 11, 15, 0.85) !important;
+                backdrop-filter: blur(20px) !important;
+                z-index: 9999 !important;
+            }
+
+            /* 【关键修复】隐藏 sidebar 内除了 nav 以外的所有元素 (Logo、版本号等) */
+            /* 这能防止任何多余文字把按钮挤下去 */
+            .sidebar>*:not(nav) {
+                display: none !important;
+            }
+
+            /* 2. 导航菜单本体 */
+            .sidebar nav {
+                display: flex !important;
+                width: 100% !important;
+                flex-direction: row !important;
+                justify-content: space-between !important;
+                /* 确保占满整行 */
+                margin: 0 !important;
+                padding: 0 !important;
+                gap: 0 !important;
+                /* 移除间隙 */
+            }
+
+            /* 3. 每一个导航按钮 */
+            .nav-item {
+                flex: 1 1 0% !important;
+                /* 强制三个按钮完全等宽，且不许换行 */
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
+
+                padding: 4px 0 !important;
+                margin: 0 !important;
+                border: none !important;
+                background: transparent !important;
+
+                font-size: 11px !important;
+                color: var(--text-muted) !important;
+                white-space: nowrap !important;
+                /* 禁止文字换行 */
+            }
+
+            /* 图标调整 */
+            .nav-item i {
+                font-size: 24px !important;
+                margin-bottom: 4px !important;
+                display: block !important;
+            }
+
+            /* 激活状态 */
+            .nav-item.active {
+                color: var(--accent-cyan) !important;
+                background: transparent !important;
+            }
+
+            /* 4. 主内容区域 (防止被底部遮挡) */
+            .main-content {
+                padding: 16px 16px calc(80px + env(safe-area-inset-bottom)) 16px !important;
+                width: 100%;
+                overflow-y: auto;
+            }
+
+            /* ---------- 以下是组件适配，保持不变 ---------- */
+            .top-bar {
+                flex-direction: row;
+                align-items: center;
+                margin-bottom: 20px;
+                gap: 10px;
+            }
+
+            .top-bar h2 {
+                font-size: 18px;
+            }
+
+            .refresh-timer {
+                padding: 6px 10px;
+            }
+
+            .refresh-text,
+            #api-source {
+                display: none;
+            }
+
+            .overview-grid,
+            #top-cards-container {
+                display: flex;
+                overflow-x: auto;
+                scroll-snap-type: x mandatory;
+                gap: 12px;
+                padding-bottom: 10px;
+                margin-bottom: 20px;
+                scrollbar-width: none;
+                grid-template-columns: none;
+            }
+
+            .overview-grid::-webkit-scrollbar {
+                display: none;
+            }
+
+            .stat-card {
+                min-width: 85vw;
+                height: 130px;
+                scroll-snap-align: center;
+                flex-shrink: 0;
+            }
+
+            .chart-section {
+                display: flex;
+                flex-direction: column;
+                height: auto;
+            }
+
+            @media (max-width: 600px) {
+                .address-divider {
+                    display: none !important;
+                }
+
+                .address-card {
+                    flex-direction: column;
+                    align-items: flex-start !important;
+                }
+
+                .address-actions {
+                    margin-left: 0 !important;
+                    width: 100%;
+                    justify-content: flex-end;
+                    margin-top: 8px;
+                }
+            }
+
+            .address-divider {
+                width: 1px;
+                height: 24px;
+                background: var(--border-color);
+                display: block;
+            }
+
+            .chart-section .panel>div:last-child {
+                height: 300px !important;
+                min-height: 300px !important;
+            }
+
+            .chart-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .chart-header>div {
+                width: 100%;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .time-filters,
+            .time-btn {
+                flex: 1;
+            }
+
+            .time-filters {
+                justify-content: center;
+            }
+
+            #snapshot-controls {
+                width: 100%;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                margin-top: 10px;
+                padding-top: 10px;
+                border-top: 1px solid var(--border-color);
+            }
+
+            .portfolio-item {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                position: relative;
+                padding: 16px;
+                padding-top: 40px;
+            }
+
+            .portfolio-remove-icon {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+            }
+
+            .portfolio-coin-name,
+            .portfolio-input-wrapper {
+                width: 100%;
+            }
+
+            #portfolio-form+div {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px !important;
+            }
+
+            .btn-primary {
+                width: 100%;
+                grid-column: span 2;
+            }
+
+            .btn-secondary {
+                width: 100%;
+            }
+
+            #market-overview,
+            #portfolio-stats,
+            #profit-analysis {
+                grid-template-columns: 1fr;
+            }
+
+            #view-wallet .panel>div[style*="grid-template-columns"] {
+                grid-template-columns: 1fr !important;
+                gap: 20px !important;
+            }
+
+            #portfolio-pie-chart {
+                height: 260px !important;
+            }
+
+            [style*="position:fixed"] {
+                width: 95vw !important;
+                max-width: 95vw !important;
+                max-height: 85vh !important;
+                border-radius: 20px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <div class="logo">
+            <div
+                style="width:32px; height:32px; background:linear-gradient(135deg, #22D3EE, #8B5CF6); border-radius:8px; display:flex; align-items:center; justify-content:center; box-shadow: 0 0 12px rgba(34,211,238,0.5);">
+                <i class="ri-dashboard-line" style="font-size:20px; color:#fff;"></i>
+            </div>
+            <span>CryptoDash</span>
+        </div>
+        <nav>
+            <div class="nav-item active" onclick="switchView('dashboard', this)">
+                <i class="ri-dashboard-line"></i>
+                <span>仪表板</span>
+            </div>
+            <div class="nav-item" onclick="switchView('wallet', this)">
+                <i class="ri-wallet-3-line"></i>
+                <span>钱包</span>
+            </div>
+            <div class="nav-item" onclick="switchView('market', this)">
+                <i class="ri-line-chart-line"></i>
+                <span>分析</span>
+            </div>
+        </nav>
+        <div
+            style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-muted); padding: 20px 16px;">
+            Data by CoinGecko & Public RPCs
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div id="view-dashboard" class="view-section active-view">
+            <div class="top-bar">
+                <div>
+                    <h2 style="margin: 0;">概览</h2>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Real-time Asset Tracking
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button class="coin-config-btn" onclick="toggleTopCoinsMenu(event)" title="选择显示的币种"
+                        style="background:rgba(255,255,255,0.05); border:1px solid var(--border-color); color:var(--text-muted); padding:8px; border-radius:12px; font-size:18px; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; width: 40px; height: 40px;"><i
+                            class="ri-settings-3-line"></i></button>
+                    <div class="refresh-timer">
+                        <div class="progress-ring">
+                            <svg width="20" height="20" viewBox="0 0 20 20">
+                                <circle class="progress-ring__circle" r="9" cx="10" cy="10" stroke-dasharray="56.54"
+                                    stroke-dashoffset="0"></circle>
+                            </svg>
+                        </div>
+                        <span class="refresh-text">Auto Refresh</span>
+                        <span id="api-source" class="refresh-text" style="margin-left:8px; font-weight:600;">API:
+                            CoinGecko</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overview-grid" id="top-cards-container">
+                <div class="stat-card card-total" id="networth-card" onclick="switchChartCoin('networth')"
+                    style="cursor:pointer;">
+                    <div class="stat-header">
+                        <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+                            <span style="font-size: 13px; color: var(--text-muted);">NET WORTH</span>
+                            <button class="currency-btn" onclick="toggleCurrency(event)" title="切换货币"
+                                style="background:rgba(255,255,255,0.05); border:1px solid var(--border-color); color:var(--text-muted); padding:5px 10px; border-radius:8px; font-size:12px; cursor:pointer; transition:all 0.2s;"
+                                onmouseover="this.style.borderColor='var(--accent-cyan)'; this.style.color='var(--accent-cyan)'"
+                                onmouseout="this.style.borderColor='var(--border-color)'; this.style.color='var(--text-muted)'">
+                                <span id="currency-display">USD</span>
+                            </button>
+                        </div>
+                        <div class="icon-box" style="color: var(--accent-cyan); background: rgba(34, 211, 238, 0.1);"><i
+                                class="ri-wallet-3-fill"></i></div>
+                    </div>
+                    <div class="stat-value" id="total-balance">Loading...</div>
+                    <div class="stat-change up" id="total-change">--</div>
+                </div>
+            </div>
+
+            <div id="top-coins-menu"
+                style="display:none; position:fixed; background:rgba(20, 20, 24, 0.9); border:1px solid var(--border-color); border-radius:16px; z-index:2001; width:280px; max-height:420px; overflow-y:auto; box-shadow:0 8px 32px rgba(0,0,0,0.6); backdrop-filter:blur(24px);">
+                <div
+                    style="padding:14px 16px; border-bottom:1px solid var(--border-color); font-size:12px; font-weight:600; color:var(--accent-cyan); text-transform:uppercase; position:sticky; top:0; background:rgba(20, 20, 24, 0.95);">
+                    ⚙️ Select Top 3 Coins</div>
+                <div id="top-coins-checklist" style="padding:8px;"></div>
+            </div>
+
+            <div class="chart-section">
+                <div class="panel">
+                    <div class="chart-header">
+                        <div>
+                            <h3 style="margin: 0; font-size: 18px;" id="chart-title">Bitcoin</h3>
+                            <span style="font-size: 12px; color: var(--text-muted);">Price Trend</span>
+                        </div>
+                        <div>
+                            <div class="time-filters">
+                                <button class="time-btn active" onclick="changeTimeRange(1, this)">1D</button>
+                                <button class="time-btn" onclick="changeTimeRange(7, this)">1W</button>
+                                <button class="time-btn" onclick="changeTimeRange(30, this)">1M</button>
+                                <button class="time-btn" onclick="changeTimeRange(90, this)">3M</button>
+                            </div>
+                        </div>
+                        <div id="snapshot-controls">
+                            <div id="last-snapshot" style="font-size:12px; color:var(--text-muted);">快照: —</div>
+                            <div style="display:flex; gap:8px;">
+                                <button class="action-btn" onclick="showSnapshotManager()" title="管理"><i
+                                        class="ri-list-settings-line"></i></button>
+                                <button class="action-btn" onclick="exportSnapshots()"><i
+                                        class="ri-download-2-line"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="flex: 1; position: relative; width: 100%; height: 100%; min-height: 300px;">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-market" class="view-section">
+            <h2 style="margin-bottom: 20px;">市场分析</h2>
+
+            <!-- 恐惧与贪婪指数 -->
+            <!-- 恐惧与贪婪指数 (紧凑版) -->
+            <div class="panel" style="margin-bottom: 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="margin:0;">恐惧与贪婪指数</h3>
+                    <div style="text-align:right;">
+                        <span id="fng-value-text"
+                            style="font-size:18px; font-weight:700; color:var(--text-main);">--</span>
+                        <span id="fng-classification-text"
+                            style="font-size:14px; color:var(--text-muted); margin-left:8px;">Loading</span>
+                    </div>
+                </div>
+
+                <div
+                    style="position:relative; height:12px; background:linear-gradient(90deg, #ef4444 0%, #f97316 25%, #eab308 50%, #84cc16 75%, #22c55e 100%); border-radius:6px; margin-bottom: 8px;">
+                    <div id="fng-indicator"
+                        style="position:absolute; top:-4px; left:0%; width:20px; height:20px; background:#fff; border-radius:50%; box-shadow:0 0 10px rgba(0,0,0,0.5); transform:translateX(-50%); transition:left 0.8s cubic-bezier(0.4, 0, 0.2, 1); border: 2px solid var(--bg-panel);">
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);">
+                    <span>0 (极恐)</span>
+                    <span>25</span>
+                    <span>50</span>
+                    <span>75</span>
+                    <span>100 (极贪)</span>
+                </div>
+                <div id="fng-update-time"
+                    style="text-align:right; font-size:10px; color:var(--text-muted); margin-top:4px;"></div>
+            </div>
+
+            <div id="market-overview"
+                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px;">
+            </div>
+            <div class="panel">
+                <h3 style="margin-top: 0; margin-bottom: 20px;">持仓表现</h3>
+                <div id="portfolio-stats"
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                </div>
+            </div>
+        </div>
+
+        <div id="view-wallet" class="view-section">
+            <h2 style="margin-bottom: 20px;">我的钱包</h2>
+
+            <!-- 链上地址追踪区块 -->
+            <div class="panel" style="margin-bottom: 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <h3 style="margin:0;">链上地址 <span
+                            style="font-size:12px; color:var(--text-muted); font-weight:400;">(Watch-only)</span></h3>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn-secondary" onclick="refreshAllWatchedAddresses()"
+                            style="padding:8px 12px; font-size:13px;">
+                            <i class="ri-refresh-line"></i> 刷新
+                        </button>
+                        <button class="btn-primary" onclick="showAddAddressDialog()"
+                            style="padding:8px 12px; font-size:13px;">
+                            <i class="ri-add-line"></i> 添加
+                        </button>
+                    </div>
+                </div>
+                <div id="watched-addresses-list" style="display:grid; gap:12px;">
+                    <div style="text-align:center; color:var(--text-muted); padding:30px; font-size:14px;">
+                        暂无链上地址，点击"添加"开始追踪
+                    </div>
+                </div>
+            </div>
+
+
+
+            <div class="panel" style="margin-bottom: 20px;">
+                <h3 style="margin-top: 0; margin-bottom: 20px;">持仓占比</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center;">
+                    <div style="position: relative; height: 300px;">
+                        <canvas id="portfolio-pie-chart"></canvas>
+                    </div>
+                    <div id="portfolio-legend" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-bottom: 80px;">
+                <h3 style="margin-top: 0;">持仓管理</h3>
+                <div id="portfolio-form" style="display: grid; gap: 15px;"></div>
+                <div style="display:flex; gap:12px; margin-top:20px; flex-wrap: wrap;">
+                    <button class="btn-primary" onclick="savePortfolio()"><i class="ri-save-line"></i> 保存更改</button>
+                    <button class="btn-secondary" onclick="addPortfolioRow()"><i class="ri-add-line"></i> 添加</button>
+                    <button class="btn-secondary" onclick="showBatchImportDialog()"><i class="ri-file-upload-line"></i>
+                        导入</button>
+                    <button class="btn-secondary" onclick="exportPortfolioCSV()"><i class="ri-download-2-line"></i>
+                        导出</button>
+                    <button class="btn-secondary" onclick="showBackupDialog()"><i class="ri-database-2-line"></i>
+                        备份</button>
+                </div>
+            </div>
+
+            <!-- 云同步设置区块 -->
+            <div class="panel" style="margin-bottom: 80px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <h3 style="margin:0;">云同步 <span
+                            style="font-size:12px; color:var(--text-muted); font-weight:400;">(GitHub Gist)</span></h3>
+                    <div id="sync-status" style="font-size:12px; color:var(--text-muted);"></div>
+                </div>
+                <div id="sync-settings-container">
+                    <div id="sync-not-configured" style="padding:20px; text-align:center; color:var(--text-muted);">
+                        <i class="ri-cloud-off-line" style="font-size:32px; margin-bottom:12px; display:block;"></i>
+                        <div style="margin-bottom:16px;">未配置云同步，点击下方按钮开始设置</div>
+                        <button class="btn-primary" onclick="showSyncConfigDialog()">
+                            <i class="ri-settings-3-line"></i> 配置同步
+                        </button>
+                    </div>
+                    <div id="sync-configured" style="display:none;">
+                        <div
+                            style="background:var(--bg-hover); border:1px solid var(--border-color); border-radius:12px; padding:16px; margin-bottom:16px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <div style="font-size:13px; color:var(--text-muted); margin-bottom:4px;">Gist ID
+                                    </div>
+                                    <div id="sync-gist-id" style="font-family:monospace; font-size:14px;">—</div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-size:13px; color:var(--text-muted); margin-bottom:4px;">上次同步</div>
+                                    <div id="sync-last-time" style="font-size:14px;">—</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                            <button class="btn-primary" onclick="performCloudSync()" id="sync-now-btn">
+                                <i class="ri-refresh-line"></i> 立即同步
+                            </button>
+                            <button class="btn-secondary" onclick="forceUploadToCloud()">
+                                <i class="ri-upload-2-line"></i> 强制上传
+                            </button>
+                            <button class="btn-secondary" onclick="forceDownloadFromCloud()">
+                                <i class="ri-download-2-line"></i> 强制下载
+                            </button>
+                            <button class="btn-secondary" onclick="showSyncConfigDialog()">
+                                <i class="ri-settings-3-line"></i> 设置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 预置数据（来自备份文件） ====================
+        const PRELOADED_DATA = {
+            "portfolio": [
+                { "id": "ethereum", "amount": 2.6616, "averagePrice": 0, "platform": "Binance" },
+                { "id": "usd-coin", "amount": 2662, "averagePrice": 0, "platform": "Binance" },
+                { "id": "tether", "amount": 138, "averagePrice": 0, "platform": "Binance" },
+                { "id": "tether", "amount": 1112, "averagePrice": 0, "platform": "Binance wallet" },
+                { "id": "ethereum", "amount": 5.2997, "averagePrice": 0, "platform": "OKX" },
+                { "id": "bitcoin", "amount": 0.04048, "averagePrice": 0, "platform": "OKX" },
+                { "id": "ethereum", "amount": 0.17348, "averagePrice": 0, "platform": "EVM wallet" },
+                { "id": "solana", "amount": 0.3414, "averagePrice": 0, "platform": "EVM wallet" },
+                { "id": "ethereum", "amount": 0.024583, "averagePrice": 0, "platform": "EVM wallet2" },
+                { "id": "solana", "amount": 0.5147, "averagePrice": 0, "platform": "Backpack" }
+            ],
+            "snapshots": [
+                { "ts": 1765555200000, "value": 33105.9287587 },
+                { "ts": 1765639233773, "value": 28752.435403 },
+                { "ts": 1765639276532, "value": 32390.437942999997 },
+                { "ts": 1765639291132, "value": 32390.437942999997 },
+                { "ts": 1765639297300, "value": 32390.437942999997 },
+                { "ts": 1765639357852, "value": 32823.858708 },
+                { "ts": 1765639418708, "value": 32834.234680999994 },
+                { "ts": 1765639477497, "value": 32989.86197779999 },
+                { "ts": 1765639491216, "value": 32972.2469 },
+                { "ts": 1765639540044, "value": 32972.2469 },
+                { "ts": 1765639600359, "value": 33039.78329197 },
+                { "ts": 1765639660140, "value": 33039.78329197 },
+                { "ts": 1765639685591, "value": 33105.9287587 }
+            ]
+        };
+
+
+        let lastFetchedApiData = [];
+        let assetsData = [];
+        const appState = {
+            currentView: 'dashboard',
+            currentChartCoin: 'bitcoin',
+            currentChartDays: 1,
+            currency: 'USD',
+            exchangeRate: 7.0,
+            portfolio: [],
+            topCoins: ['bitcoin', 'ethereum', 'solana'],
+            lastUsedAPI: 'CoinGecko',
+            currentTotalBalanceUSD: 0
+        };
+
+        const formatterUSD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+        const formatterCNY = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' });
+
+        function formatCurrency(value) {
+            const usd = Number(value) || 0;
+            if (appState.currency === 'CNY') {
+                const rate = Number(appState.exchangeRate) || 7.0;
+                return formatterCNY.format(usd * rate);
+            }
+            return formatterUSD.format(usd);
+        }
+
+        function formatCompactCurrency(value) {
+            let v = value;
+            if (appState.currency === 'CNY') {
+                v = value * (appState.exchangeRate || 7.0);
+            }
+            const abs = Math.abs(v);
+            const sign = v < 0 ? '-' : '';
+
+            if (abs >= 1000000) {
+                const dividedValue = value / 1000000;
+                return sign + formatCurrency(dividedValue).replace(/[^\d.-]/g, '') + 'M';
+            }
+            if (abs >= 1000) {
+                const dividedValue = value / 1000;
+                return sign + formatCurrency(dividedValue).replace(/[^\d.-]/g, '') + 'K';
+            }
+            return formatCurrency(value);
+        }
+
+        function isValidPositiveNumber(val) {
+            return Number.isFinite(val) && val > 0;
+        }
+
+        let chartInstance = null;
+        let refreshInterval = null;
+        const REFRESH_SECONDS = 30;
+        const AVAILABLE_COINS = [
+            'bitcoin', 'ethereum', 'solana', 'dogecoin', 'tether', 'usd-coin', 'binancecoin', 'cardano',
+            'ripple', 'polkadot', 'tron', 'shiba-inu', 'litecoin', 'avalanche-2', 'polygon'
+        ];
+        const COIN_LABELS = {
+            'bitcoin': 'Bitcoin', 'ethereum': 'Ethereum', 'solana': 'Solana', 'dogecoin': 'Dogecoin',
+            'tether': 'Tether', 'usd-coin': 'USD Coin', 'binancecoin': 'BNB', 'cardano': 'Cardano',
+            'ripple': 'XRP', 'polkadot': 'Polkadot', 'tron': 'TRON', 'shiba-inu': 'Shiba Inu',
+            'litecoin': 'Litecoin', 'avalanche-2': 'Avalanche', 'polygon': 'Polygon'
+        };
+
+        // ==================== 多源 API 配置 ====================
+        const API_CONFIG = {
+            sources: {
+                coingecko: {
+                    name: 'CoinGecko',
+                    baseUrl: 'https://api.coingecko.com/api/v3',
+                    priority: 1,
+                    failCount: 0,
+                    lastFail: 0
+                },
+                binance: {
+                    name: 'Binance',
+                    baseUrl: 'https://api.binance.com/api/v3',
+                    priority: 2,
+                    failCount: 0,
+                    lastFail: 0
+                }
+            },
+            currentSource: 'coingecko',
+            chartCache: {},
+            priceDataCache: {},  // 【新增】价格数据缓存
+            COOLDOWN_MS: 60000,  // 失败后冷却 60 秒再重试该源
+            PRICE_CACHE_TTL: 60000,  // 【新增】价格缓存有效期 60秒
+            CHART_CACHE_TTL: 300000,  // 【新增】图表缓存有效期 5分钟
+            EXCHANGE_RATE_CACHE_TTL: 3600000,  // 【新增】汇率缓存有效期 1小时
+            FNG_CACHE_TTL: 1800000  // 【新增】恐惧贪婪指数缓存有效期 30分钟
+        };
+
+        // CoinGecko ID → Binance Symbol 映射表
+        const COIN_ID_MAP = {
+            'bitcoin': { symbol: 'BTCUSDT', name: 'Bitcoin', image: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png' },
+            'ethereum': { symbol: 'ETHUSDT', name: 'Ethereum', image: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png' },
+            'solana': { symbol: 'SOLUSDT', name: 'Solana', image: 'https://assets.coingecko.com/coins/images/4128/small/solana.png' },
+            'dogecoin': { symbol: 'DOGEUSDT', name: 'Dogecoin', image: 'https://assets.coingecko.com/coins/images/5/small/dogecoin.png' },
+            'tether': { symbol: null, stablecoin: true, name: 'Tether', image: 'https://assets.coingecko.com/coins/images/325/small/Tether.png' },
+            'usd-coin': { symbol: null, stablecoin: true, name: 'USD Coin', image: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png' },
+            'binancecoin': { symbol: 'BNBUSDT', name: 'BNB', image: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png' },
+            'cardano': { symbol: 'ADAUSDT', name: 'Cardano', image: 'https://assets.coingecko.com/coins/images/975/small/cardano.png' },
+            'ripple': { symbol: 'XRPUSDT', name: 'XRP', image: 'https://assets.coingecko.com/coins/images/44/small/xrp-symbol-white-128.png' },
+            'polkadot': { symbol: 'DOTUSDT', name: 'Polkadot', image: 'https://assets.coingecko.com/coins/images/12171/small/polkadot.png' },
+            'tron': { symbol: 'TRXUSDT', name: 'TRON', image: 'https://assets.coingecko.com/coins/images/1094/small/tron-logo.png' },
+            'shiba-inu': { symbol: 'SHIBUSDT', name: 'Shiba Inu', image: 'https://assets.coingecko.com/coins/images/11939/small/shiba.png' },
+            'litecoin': { symbol: 'LTCUSDT', name: 'Litecoin', image: 'https://assets.coingecko.com/coins/images/2/small/litecoin.png' },
+            'avalanche-2': { symbol: 'AVAXUSDT', name: 'Avalanche', image: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png' },
+            'polygon': { symbol: 'MATICUSDT', name: 'Polygon', image: 'https://assets.coingecko.com/coins/images/4713/small/polygon.png' }
+        };
+
+        // ==================== 链上地址追踪配置 ====================
+        // 多链 RPC 配置
+        const EVM_CHAINS = {
+            ethereum: {
+                name: 'Ethereum',
+                symbol: 'ETH',
+                rpc: 'https://ethereum-rpc.publicnode.com',
+                coinId: 'ethereum',
+                explorer: 'https://etherscan.io',
+                tokens: {
+                    USDT: { address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', decimals: 6 },
+                    USDC: { address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', decimals: 6 }
+                }
+            },
+            bsc: {
+                name: 'BNB Chain',
+                symbol: 'BNB',
+                rpc: 'https://bsc-rpc.publicnode.com',
+                coinId: 'binancecoin',
+                explorer: 'https://bscscan.com',
+                tokens: {
+                    USDT: { address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 },
+                    USDC: { address: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', decimals: 18 }
+                }
+            },
+            polygon: {
+                name: 'Polygon',
+                symbol: 'MATIC',
+                rpc: 'https://polygon-bor-rpc.publicnode.com',
+                coinId: 'matic-network',
+                explorer: 'https://polygonscan.com',
+                tokens: {
+                    USDT: { address: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F', decimals: 6 },
+                    USDC: { address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', decimals: 6 }
+                }
+            },
+            arbitrum: {
+                name: 'Arbitrum',
+                symbol: 'ETH',
+                rpc: 'https://arbitrum-one-rpc.publicnode.com',
+                coinId: 'ethereum',
+                explorer: 'https://arbiscan.io',
+                tokens: {
+                    USDT: { address: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9', decimals: 6 },
+                    USDC: { address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', decimals: 6 }
+                }
+            },
+            optimism: {
+                name: 'Optimism',
+                symbol: 'ETH',
+                rpc: 'https://optimism-rpc.publicnode.com',
+                coinId: 'ethereum',
+                explorer: 'https://optimistic.etherscan.io',
+                tokens: {
+                    USDT: { address: '0x94b008aA00579c1307B0EF2c499aD98a8ce58e58', decimals: 6 },
+                    USDC: { address: '0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85', decimals: 6 }
+                }
+            },
+            base: {
+                name: 'Base',
+                symbol: 'ETH',
+                rpc: 'https://base-rpc.publicnode.com',
+                coinId: 'ethereum',
+                explorer: 'https://basescan.org',
+                tokens: {
+                    USDC: { address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', decimals: 6 }
+                }
+            }
+        };
+
+        const RPC_ENDPOINTS = {
+            // 使用支持 CORS 的公共 RPC (PublicNode)
+            solana: 'https://solana.publicnode.com'
+        };
+
+        // 链上地址状态
+        let watchedAddresses = [];
+
+        // ==================== EVM 余额获取 (多链) ====================
+        async function fetchEVMBalances(address, chainKey = 'ethereum') {
+            const chain = EVM_CHAINS[chainKey];
+            if (!chain) {
+                console.error(`[Chain] 未知链: ${chainKey}`);
+                return {};
+            }
+
+            const balances = {};
+            balances[chain.symbol] = 0;  // 原生币
+
+            // 初始化该链支持的稳定币
+            if (chain.tokens) {
+                for (const symbol of Object.keys(chain.tokens)) {
+                    balances[symbol] = 0;
+                }
+            }
+
+            try {
+                // 1. 获取原生币余额
+                const nativeResponse = await fetch(chain.rpc, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        jsonrpc: '2.0',
+                        method: 'eth_getBalance',
+                        params: [address, 'latest'],
+                        id: 1
+                    })
+                });
+                const nativeData = await nativeResponse.json();
+                if (nativeData.result) {
+                    balances[chain.symbol] = parseInt(nativeData.result, 16) / 1e18;
+                }
+
+                // 2. 获取 ERC20 稳定币余额
+                if (chain.tokens) {
+                    for (const [symbol, contract] of Object.entries(chain.tokens)) {
+                        const balanceOfData = '0x70a08231' + '000000000000000000000000' + address.slice(2).toLowerCase();
+                        const tokenResponse = await fetch(chain.rpc, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                jsonrpc: '2.0',
+                                method: 'eth_call',
+                                params: [{ to: contract.address, data: balanceOfData }, 'latest'],
+                                id: 2
+                            })
+                        });
+                        const tokenData = await tokenResponse.json();
+                        if (tokenData.result && tokenData.result !== '0x') {
+                            balances[symbol] = parseInt(tokenData.result, 16) / Math.pow(10, contract.decimals);
+                        }
+                    }
+                }
+
+            } catch (error) {
+                console.error(`[Chain] ${chain.name} 余额获取失败:`, error);
+            }
+
+            return { balances, chainInfo: chain };
+        }
+
+        // 扫描所有 EVM 链的余额 (并行)
+        async function fetchAllEVMChainBalances(address) {
+            const allBalances = {};  // { chainKey: { balances: {...}, chainInfo: {...} } }
+
+            // 并行请求所有链
+            const chainKeys = Object.keys(EVM_CHAINS);
+            const promises = chainKeys.map(async (chainKey) => {
+                try {
+                    const result = await fetchEVMBalances(address, chainKey);
+                    return { chainKey, result };
+                } catch (e) {
+                    console.warn(`[Chain] ${chainKey} 扫描失败:`, e);
+                    return { chainKey, result: null };
+                }
+            });
+
+            const results = await Promise.all(promises);
+
+            for (const { chainKey, result } of results) {
+                if (result && result.balances) {
+                    // 只保留有余额的链
+                    const hasBalance = Object.values(result.balances).some(v => v > 0);
+                    if (hasBalance) {
+                        allBalances[chainKey] = result;
+                    }
+                }
+            }
+
+            return allBalances;
+        }
+
+        // ==================== Solana 余额获取 ====================
+        async function fetchSolanaBalances(address) {
+            const balances = { SOL: 0 };
+
+            try {
+                const response = await fetch(RPC_ENDPOINTS.solana, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        jsonrpc: '2.0',
+                        method: 'getBalance',
+                        params: [address],
+                        id: 1
+                    })
+                });
+                const data = await response.json();
+                if (data.result && data.result.value !== undefined) {
+                    balances.SOL = data.result.value / 1e9;
+                }
+            } catch (error) {
+                console.error('[Chain] Solana 余额获取失败:', error);
+            }
+
+            return balances;
+        }
+
+        // ==================== 地址管理函数 ====================
+        async function loadWatchedAddresses() {
+            try {
+                const saved = await idbGetKV('watchedAddresses');
+                if (Array.isArray(saved)) {
+                    watchedAddresses = saved;
+                }
+            } catch (e) {
+                console.warn('加载链上地址失败:', e);
+            }
+            renderWatchedAddresses();
+        }
+
+        async function saveWatchedAddresses() {
+            try {
+                await idbPutKV('watchedAddresses', watchedAddresses);
+            } catch (e) {
+                console.error('保存链上地址失败:', e);
+            }
+        }
+
+        function renderWatchedAddresses() {
+            const container = document.getElementById('watched-addresses-list');
+            if (!container) return;
+
+            if (watchedAddresses.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; color:var(--text-muted); padding:30px; font-size:14px;">
+                        暂无链上地址，点击"添加"开始追踪
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = watchedAddresses.map((addr, index) => {
+                const shortAddr = addr.address.slice(0, 6) + '...' + addr.address.slice(-4);
+                const chainType = addr.chain === 'evm' ? 'EVM 多链' : 'Solana';
+                const chainIcon = addr.chain === 'evm' ? 'ri-global-line' : 'ri-sun-line';
+
+                // 根据新的 chainBalances 结构生成余额显示（紧凑单行）
+                let balanceHTML = '';
+                const chainBalances = addr.chainBalances || {};
+
+                if (Object.keys(chainBalances).length === 0) {
+                    balanceHTML = '<span style="color:var(--text-muted); font-size:11px;">余额为 0 或未刷新</span>';
+                } else {
+                    const chainItems = [];
+                    for (const [chainKey, chainData] of Object.entries(chainBalances)) {
+                        const chainInfo = EVM_CHAINS[chainKey] || { name: chainKey === 'solana' ? 'Solana' : chainKey };
+                        const balances = chainData.balances || chainData;
+
+                        const tokens = Object.entries(balances)
+                            .filter(([_, val]) => val > 0)
+                            .map(([symbol, val]) => `${val.toFixed(3)} ${symbol}`)
+                            .join(', ');
+
+                        if (tokens) {
+                            chainItems.push(`<span style="color:var(--text-muted); font-size:12px;">${chainInfo.name}:</span> <span style="color:var(--text-main); font-weight:500; font-size:12px;">${tokens}</span>`);
+                        }
+                    }
+                    balanceHTML = chainItems.join(' <span style="color:var(--border-color); margin:0 6px;">●</span> ') || '<span style="color:var(--text-muted); font-size:12px;">余额为 0</span>';
+                }
+
+                const lastUpdate = addr.lastUpdated
+                    ? new Date(addr.lastUpdated).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+                    : '未刷新';
+
+                return `
+                    <div class="address-card" style="background:var(--bg-hover); border:1px solid var(--border-color); border-radius:10px; padding:12px; margin-bottom:10px; display:flex; flex-wrap:nowrap; align-items:center; gap:12px;">
+                        <!-- 左侧：地址信息 -->
+                        <div style="flex-shrink:0; display:flex; align-items:center; gap:8px; min-width:140px;">
+                            <i class="${chainIcon}" style="font-size:16px; color:var(--accent-cyan); background:rgba(34,211,238,0.1); padding:6px; border-radius:6px;"></i>
+                            <div>
+                                <div style="font-weight:600; font-size:13px; color:var(--text-main);">${addr.label || shortAddr}</div>
+                                <div style="font-size:10px; color:var(--text-muted); font-family:monospace;">${chainType}</div>
+                            </div>
+                        </div>
+
+                        <!-- 分割线 -->
+                        <div class="address-divider"></div>
+
+                        <!-- 中间：资产余额 -->
+                        <div style="flex:1; min-width:200px; display:flex; flex-direction:column; justify-content:center;">
+                            <div style="font-size:12px; line-height:1.4;">${balanceHTML}</div>
+                        </div>
+
+                        <!-- 右侧：操作按钮 -->
+                        <div class="address-actions" style="flex-shrink:0; display:flex; gap:6px; margin-left:auto; align-items:center;">
+                            <div style="font-size:10px; color:var(--text-muted); margin-right:8px;">更新: ${lastUpdate}</div>
+                            <button data-refresh-btn="${index}" onclick="refreshSingleAddress(${index})" style="background:var(--bg-panel); border:1px solid var(--border-color); color:var(--text-muted); padding:6px; border-radius:6px; cursor:pointer;" title="刷新">
+                                <i class="ri-refresh-line"></i>
+                            </button>
+                            <button onclick="removeWatchedAddress(${index})" style="background:var(--bg-panel); border:1px solid var(--border-color); color:var(--accent-red); padding:6px; border-radius:6px; cursor:pointer;" title="删除">
+                                <i class="ri-delete-bin-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function refreshSingleAddress(index) {
+            const addr = watchedAddresses[index];
+            if (!addr) return;
+
+            // 添加 loading 状态
+            const btn = document.querySelector(`[data-refresh-btn="${index}"]`);
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="ri-loader-4-line" style="animation: spin 1s linear infinite;"></i>';
+            }
+
+            try {
+                if (addr.chain === 'solana') {
+                    // Solana 单链
+                    addr.chainBalances = { solana: { balances: await fetchSolanaBalances(addr.address) } };
+                } else if (addr.chain === 'evm') {
+                    // EVM 自动扫描所有链
+                    addr.chainBalances = await fetchAllEVMChainBalances(addr.address);
+                } else {
+                    console.warn(`[Chain] 未知链类型: ${addr.chain}`);
+                    return;
+                }
+            } finally {
+                // 移除 loading 状态
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="ri-refresh-line"></i>';
+                }
+            }
+
+            addr.lastUpdated = Date.now();
+
+            await saveWatchedAddresses();
+            renderWatchedAddresses();
+
+            // 触发主仪表板刷新以合并链上数据
+            if (typeof refreshDashboardData === 'function') {
+                refreshDashboardData();
+            }
+        }
+
+        async function refreshAllWatchedAddresses() {
+            console.log(`[链上] 刷新${watchedAddresses.length}个监控地址`);
+            for (let i = 0; i < watchedAddresses.length; i++) {
+                await refreshSingleAddress(i);
+                // 【优化9】延长RPC请求间隔至1秒,避免公共节点限流
+                if (i < watchedAddresses.length - 1) {
+                    await new Promise(r => setTimeout(r, 1000));
+                }
+            }
+        }
+
+        function removeWatchedAddress(index) {
+            if (confirm('确定删除此地址？')) {
+                watchedAddresses.splice(index, 1);
+                saveWatchedAddresses();
+                renderWatchedAddresses();
+            }
+        }
+
+        function showAddAddressDialog() {
+            const dialog = document.createElement('div');
+            dialog.id = 'add-address-dialog';
+            dialog.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; z-index:3000;';
+            dialog.innerHTML = `
+                <div style="background:var(--bg-panel); backdrop-filter:blur(20px); border:1px solid var(--border-color); border-radius:20px; padding:28px; width:90%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,0.5);">
+                    <h3 style="margin:0 0 20px 0; font-size:18px;">添加链上地址</h3>
+                    
+                    <div style="margin-bottom:16px;">
+                        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">地址类型</label>
+                        <select id="add-chain-type" style="width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:10px; color:#fff; font-size:14px;">
+                            <option value="evm">EVM 地址 (自动扫描 Ethereum/BSC/Polygon/Arbitrum/Optimism/Base)</option>
+                            <option value="solana">Solana 地址</option>
+                        </select>
+                    </div>
+                    
+                    <div style="margin-bottom:16px;">
+                        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">钱包地址</label>
+                        <input type="text" id="add-address-input" placeholder="0x... 或 Solana 地址" style="width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:10px; color:#fff; font-size:14px; font-family:monospace;">
+                    </div>
+                    
+                    <div style="margin-bottom:20px;">
+                        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">别名 (可选)</label>
+                        <input type="text" id="add-address-label" placeholder="如: 我的冷钱包" style="width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:10px; color:#fff; font-size:14px;">
+                    </div>
+                    
+                    <div style="display:flex; gap:12px;">
+                        <button onclick="confirmAddAddress()" class="btn-primary" style="flex:1;">确认添加</button>
+                        <button onclick="closeAddAddressDialog()" class="btn-secondary" style="flex:1;">取消</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(dialog);
+            document.getElementById('add-address-input').focus();
+        }
+
+        function closeAddAddressDialog() {
+            const dialog = document.getElementById('add-address-dialog');
+            if (dialog) dialog.remove();
+        }
+
+        async function confirmAddAddress() {
+            const chainType = document.getElementById('add-chain-type').value;
+            const address = document.getElementById('add-address-input').value.trim();
+            const label = document.getElementById('add-address-label').value.trim();
+
+            // 验证地址格式
+            if (chainType === 'evm' && !/^0x[a-fA-F0-9]{40}$/.test(address)) {
+                alert('无效的 EVM 地址格式');
+                return;
+            }
+            if (chainType === 'solana' && (address.length < 32 || address.length > 44)) {
+                alert('无效的 Solana 地址格式');
+                return;
+            }
+
+            // 检查重复
+            if (watchedAddresses.some(a => a.address.toLowerCase() === address.toLowerCase())) {
+                alert('此地址已存在');
+                return;
+            }
+
+            const newAddr = {
+                address: address,
+                chain: chainType,  // 'evm' 或 'solana'
+                label: label || '',
+                chainBalances: {},  // 新结构: { ethereum: {ETH: x, USDT: y}, bsc: {BNB: x}, ... }
+                lastUpdated: null
+            };
+
+            watchedAddresses.push(newAddr);
+            await saveWatchedAddresses();
+            closeAddAddressDialog();
+            renderWatchedAddresses();
+
+            // 立即刷新余额
+            await refreshSingleAddress(watchedAddresses.length - 1);
+        }
+
+        // 获取链上地址对应的持仓数据 (用于合并到总资产)
+        function getOnChainPortfolioItems() {
+            const items = [];
+            for (const addr of watchedAddresses) {
+                const chainBalances = addr.chainBalances || {};
+                if (Object.keys(chainBalances).length === 0) continue;
+
+                const shortAddr = addr.address.slice(0, 6) + '...' + addr.address.slice(-4);
+
+                // 遍历每条链的余额
+                for (const [chainKey, chainData] of Object.entries(chainBalances)) {
+                    const chainInfo = EVM_CHAINS[chainKey] || { name: chainKey === 'solana' ? 'Solana' : chainKey };
+                    const balances = chainData.balances || chainData;
+                    const platformName = `${chainInfo.name} (${shortAddr})`;
+
+                    for (const [symbol, amount] of Object.entries(balances)) {
+                        if (amount <= 0) continue;
+
+                        // 映射 symbol 到 CoinGecko ID
+                        let coinId = null;
+
+                        // 稳定币通用映射
+                        if (symbol === 'USDT') coinId = 'tether';
+                        else if (symbol === 'USDC') coinId = 'usd-coin';
+                        // 原生币映射
+                        else if (symbol === 'ETH') coinId = 'ethereum';
+                        else if (symbol === 'BNB') coinId = 'binancecoin';
+                        else if (symbol === 'MATIC') coinId = 'matic-network';
+                        else if (symbol === 'SOL') coinId = 'solana';
+                        // 使用链配置的 coinId
+                        else if (chainInfo.coinId && chainInfo.symbol === symbol) {
+                            coinId = chainInfo.coinId;
+                        }
+
+                        if (coinId) {
+                            items.push({
+                                id: coinId,
+                                amount: amount,
+                                averagePrice: 0,
+                                platform: platformName,
+                                isOnChain: true
+                            });
+                        }
+                    }
+                }
+            }
+            return items;
+        }
+
+        // ==================== 云同步配置 ====================
+        let syncConfig = {
+            enabled: false,
+            gistId: null,
+            token: null,
+            lastSyncTime: 0,
+            lastSyncDirection: null
+        };
+
+        const SYNC_VERSION = 1;
+
+        // 加载同步配置
+        function loadSyncConfig() {
+            try {
+                const saved = localStorage.getItem('cryptodash_sync_config');
+                if (saved) {
+                    syncConfig = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn('加载同步配置失败:', e);
+            }
+            renderSyncUI();
+        }
+
+        // 保存同步配置
+        function saveSyncConfig() {
+            try {
+                localStorage.setItem('cryptodash_sync_config', JSON.stringify(syncConfig));
+            } catch (e) {
+                console.error('保存同步配置失败:', e);
+            }
+        }
+
+        // 渲染同步 UI
+        function renderSyncUI() {
+            const notConfigured = document.getElementById('sync-not-configured');
+            const configured = document.getElementById('sync-configured');
+            const statusEl = document.getElementById('sync-status');
+
+            if (!notConfigured || !configured) return;
+
+            if (syncConfig.enabled && syncConfig.token) {
+                notConfigured.style.display = 'none';
+                configured.style.display = 'block';
+
+                const gistIdEl = document.getElementById('sync-gist-id');
+                const lastTimeEl = document.getElementById('sync-last-time');
+
+                if (gistIdEl) {
+                    gistIdEl.textContent = syncConfig.gistId ? syncConfig.gistId.slice(0, 8) + '...' : '待创建';
+                }
+                if (lastTimeEl) {
+                    lastTimeEl.textContent = syncConfig.lastSyncTime
+                        ? new Date(syncConfig.lastSyncTime).toLocaleString('zh-CN')
+                        : '从未同步';
+                }
+                if (statusEl) {
+                    statusEl.innerHTML = '<span style="color:var(--accent-green);">● 已配置</span>';
+                }
+            } else {
+                notConfigured.style.display = 'block';
+                configured.style.display = 'none';
+                if (statusEl) {
+                    statusEl.innerHTML = '<span style="color:var(--text-muted);">● 未配置</span>';
+                }
+            }
+        }
+
+        // 显示同步配置对话框
+        function showSyncConfigDialog() {
+            const dialog = document.createElement('div');
+            dialog.id = 'sync-config-dialog';
+            dialog.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; z-index:3000;';
+            dialog.innerHTML = `
+                <div style="background:var(--bg-panel); backdrop-filter:blur(20px); border:1px solid var(--border-color); border-radius:20px; padding:28px; width:90%; max-width:480px; box-shadow:0 20px 60px rgba(0,0,0,0.5);">
+                    <h3 style="margin:0 0 20px 0; font-size:18px;">云同步设置</h3>
+                    
+                    <div style="background:rgba(34, 211, 238, 0.1); border:1px solid rgba(34, 211, 238, 0.3); border-radius:10px; padding:12px; margin-bottom:20px; font-size:13px;">
+                        <strong>如何获取 GitHub Token:</strong><br>
+                        1. 访问 GitHub → Settings → Developer settings<br>
+                        2. Personal access tokens → Tokens (classic)<br>
+                        3. Generate new token，勾选 <code style="background:rgba(0,0,0,0.3); padding:2px 6px; border-radius:4px;">gist</code> 权限
+                    </div>
+                    
+                    <div style="margin-bottom:16px;">
+                        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">GitHub Personal Access Token</label>
+                        <input type="password" id="sync-token-input" placeholder="ghp_xxxxxxxxxxxx" 
+                            value="${syncConfig.token || ''}"
+                            style="width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:10px; color:#fff; font-size:14px; font-family:monospace;">
+                    </div>
+                    
+                    <div style="margin-bottom:20px;">
+                        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Gist ID (可选，留空将自动创建)</label>
+                        <input type="text" id="sync-gist-id-input" placeholder="32位字符串 (首次同步自动生成)"
+                            value="${syncConfig.gistId || ''}"
+                            style="width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:10px; color:#fff; font-size:14px; font-family:monospace;">
+                    </div>
+                    
+                    <div style="display:flex; gap:12px;">
+                        <button onclick="saveSyncSettings()" class="btn-primary" style="flex:1;">保存配置</button>
+                        <button onclick="closeSyncConfigDialog()" class="btn-secondary" style="flex:1;">取消</button>
+                        ${syncConfig.enabled ? '<button onclick="clearSyncConfig()" style="background:transparent; border:1px solid var(--accent-red); color:var(--accent-red); padding:12px; border-radius:10px; cursor:pointer;">清除</button>' : ''}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(dialog);
+        }
+
+        function closeSyncConfigDialog() {
+            const dialog = document.getElementById('sync-config-dialog');
+            if (dialog) dialog.remove();
+        }
+
+        function saveSyncSettings() {
+            const token = document.getElementById('sync-token-input').value.trim();
+            const gistId = document.getElementById('sync-gist-id-input').value.trim();
+
+            if (!token) {
+                alert('请输入 GitHub Token');
+                return;
+            }
+            if (!token.startsWith('ghp_') && !token.startsWith('github_pat_')) {
+                alert('Token 格式不正确，应以 ghp_ 或 github_pat_ 开头');
+                return;
+            }
+
+            syncConfig.token = token;
+            syncConfig.gistId = gistId || null;
+            syncConfig.enabled = true;
+            saveSyncConfig();
+            closeSyncConfigDialog();
+            renderSyncUI();
+        }
+
+        function clearSyncConfig() {
+            if (confirm('确定清除同步配置？这不会删除云端数据。')) {
+                syncConfig = { enabled: false, gistId: null, token: null, lastSyncTime: 0, lastSyncDirection: null };
+                saveSyncConfig();
+                closeSyncConfigDialog();
+                renderSyncUI();
+            }
+        }
+
+        // ==================== GitHub Gist API ====================
+        async function createSyncGist(data) {
+            const resp = await fetch('https://api.github.com/gists', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${syncConfig.token}`,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/vnd.github+json'
+                },
+                body: JSON.stringify({
+                    description: 'CryptoDash Sync Data (Auto-generated)',
+                    public: false,
+                    files: { 'cryptodash-sync.json': { content: JSON.stringify(data, null, 2) } }
+                })
+            });
+            if (!resp.ok) throw new Error(`创建 Gist 失败: ${resp.status}`);
+            return await resp.json();
+        }
+
+        async function updateSyncGist(data) {
+            const resp = await fetch(`https://api.github.com/gists/${syncConfig.gistId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${syncConfig.token}`,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/vnd.github+json'
+                },
+                body: JSON.stringify({
+                    files: { 'cryptodash-sync.json': { content: JSON.stringify(data, null, 2) } }
+                })
+            });
+            if (!resp.ok) throw new Error(`更新 Gist 失败: ${resp.status}`);
+            return await resp.json();
+        }
+
+        async function fetchSyncGist() {
+            const resp = await fetch(`https://api.github.com/gists/${syncConfig.gistId}`, {
+                headers: {
+                    'Authorization': `Bearer ${syncConfig.token}`,
+                    'Accept': 'application/vnd.github+json'
+                }
+            });
+            if (resp.status === 404) return null;
+            if (!resp.ok) throw new Error(`获取 Gist 失败: ${resp.status}`);
+            const gist = await resp.json();
+            const file = gist.files['cryptodash-sync.json'];
+            if (!file) return null;
+            return JSON.parse(file.content);
+        }
+
+        // ==================== 同步逻辑 ====================
+        async function collectSyncData() {
+            const portfolio = await idbGetKV('userPortfolio') || [];
+            const snapshots = await getNetworthSnapshots() || [];
+            const topCoins = await idbGetKV('userTopCoins') || [];
+
+            return {
+                version: SYNC_VERSION,
+                updatedAt: Date.now(),
+                portfolio: portfolio,
+                watchedAddresses: watchedAddresses,
+                snapshots: snapshots,
+                topCoins: topCoins
+            };
+        }
+
+        async function applySyncData(data) {
+            if (data.portfolio) {
+                await idbPutKV('userPortfolio', data.portfolio);
+                appState.portfolio = data.portfolio;
+            }
+            if (data.watchedAddresses) {
+                watchedAddresses = data.watchedAddresses;
+                await saveWatchedAddresses();
+            }
+            if (data.snapshots && Array.isArray(data.snapshots)) {
+                await idbPutSnapshots(data.snapshots);
+            }
+            if (data.topCoins) {
+                await idbPutKV('userTopCoins', data.topCoins);
+                appState.topCoins = data.topCoins;
+            }
+        }
+
+        async function performCloudSync() {
+            if (!syncConfig.enabled || !syncConfig.token) {
+                alert('请先配置同步设置');
+                return;
+            }
+
+            const btn = document.getElementById('sync-now-btn');
+            if (btn) btn.disabled = true;
+
+            try {
+                const localData = await collectSyncData();
+
+                if (!syncConfig.gistId) {
+                    // 首次同步：创建新 Gist
+                    const gist = await createSyncGist(localData);
+                    syncConfig.gistId = gist.id;
+                    syncConfig.lastSyncTime = Date.now();
+                    syncConfig.lastSyncDirection = 'upload';
+                    saveSyncConfig();
+                    renderSyncUI();
+                    alert('同步成功！已创建云端存储。');
+                    return;
+                }
+
+                // 获取云端数据
+                const cloudData = await fetchSyncGist();
+
+                if (!cloudData) {
+                    // 云端无数据，上传本地
+                    await updateSyncGist(localData);
+                    syncConfig.lastSyncTime = Date.now();
+                    syncConfig.lastSyncDirection = 'upload';
+                    saveSyncConfig();
+                    renderSyncUI();
+                    alert('同步成功！已上传到云端。');
+                    return;
+                }
+
+                // 比较时间戳
+                const localTime = localData.updatedAt;
+                const cloudTime = cloudData.updatedAt || 0;
+
+                if (localTime > cloudTime) {
+                    // 本地较新，上传
+                    await updateSyncGist(localData);
+                    syncConfig.lastSyncDirection = 'upload';
+                    alert('同步成功！本地数据已上传。');
+                } else if (cloudTime > localTime) {
+                    // 云端较新，下载
+                    await applySyncData(cloudData);
+                    syncConfig.lastSyncDirection = 'download';
+                    await renderPortfolioForm();
+                    renderWatchedAddresses();
+                    refreshDashboardData();
+                    alert('同步成功！已从云端恢复数据。');
+                } else {
+                    alert('数据已是最新，无需同步。');
+                }
+
+                syncConfig.lastSyncTime = Date.now();
+                saveSyncConfig();
+                renderSyncUI();
+
+            } catch (error) {
+                console.error('[Sync] 同步失败:', error);
+                alert('同步失败: ' + error.message);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function forceUploadToCloud() {
+            if (!syncConfig.enabled || !syncConfig.token) {
+                alert('请先配置同步设置');
+                return;
+            }
+            if (!confirm('确定强制上传？这将覆盖云端数据。')) return;
+
+            try {
+                const localData = await collectSyncData();
+                if (syncConfig.gistId) {
+                    await updateSyncGist(localData);
+                } else {
+                    const gist = await createSyncGist(localData);
+                    syncConfig.gistId = gist.id;
+                }
+                syncConfig.lastSyncTime = Date.now();
+                syncConfig.lastSyncDirection = 'upload';
+                saveSyncConfig();
+                renderSyncUI();
+                alert('强制上传成功！');
+            } catch (error) {
+                alert('上传失败: ' + error.message);
+            }
+        }
+
+        async function forceDownloadFromCloud() {
+            if (!syncConfig.enabled || !syncConfig.token || !syncConfig.gistId) {
+                alert('请先配置同步设置并确保已有云端数据');
+                return;
+            }
+            if (!confirm('确定强制下载？这将覆盖本地数据。')) return;
+
+            try {
+                const cloudData = await fetchSyncGist();
+                if (!cloudData) {
+                    alert('云端暂无数据');
+                    return;
+                }
+                await applySyncData(cloudData);
+                syncConfig.lastSyncTime = Date.now();
+                syncConfig.lastSyncDirection = 'download';
+                saveSyncConfig();
+                renderSyncUI();
+                await renderPortfolioForm();
+                renderWatchedAddresses();
+                refreshDashboardData();
+                alert('强制下载成功！');
+            } catch (error) {
+                alert('下载失败: ' + error.message);
+            }
+        }
+
+        // 检查数据源是否在冷却期
+        function isSourceCoolingDown(sourceKey) {
+            const source = API_CONFIG.sources[sourceKey];
+            if (!source || source.failCount === 0) return false;
+            return (Date.now() - source.lastFail) < API_CONFIG.COOLDOWN_MS;
+        }
+
+        // 标记数据源成功
+        function markSourceSuccess(sourceKey) {
+            const source = API_CONFIG.sources[sourceKey];
+            if (source) {
+                source.failCount = 0;
+                source.lastFail = 0;
+            }
+            API_CONFIG.currentSource = sourceKey;
+        }
+
+        // 标记数据源失败
+        function markSourceFail(sourceKey) {
+            const source = API_CONFIG.sources[sourceKey];
+            if (source) {
+                source.failCount++;
+                source.lastFail = Date.now();
+            }
+        }
+
+        // 更新 API 状态显示
+        function updateAPIStatusDisplay() {
+            const el = document.getElementById('api-source');
+            if (!el) return;
+            const source = API_CONFIG.sources[API_CONFIG.currentSource];
+            const name = source ? source.name : 'Unknown';
+            const isHealthy = source && source.failCount === 0;
+            el.innerHTML = `API: ${name} <span style="color:${isHealthy ? 'var(--accent-green)' : 'var(--accent-red)'};">●</span>`;
+        }
+
+        // ==================== CoinGecko API ====================
+        async function fetchFromCoinGecko(coinIds) {
+            const url = `${API_CONFIG.sources.coingecko.baseUrl}/coins/markets?vs_currency=usd&ids=${coinIds.join(',')}&order=market_cap_desc&sparkline=false`;
+            const response = await fetch(url);
+            if (response.status === 429) throw new Error('Rate limited (429)');
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return await response.json();
+        }
+
+        // ==================== Binance API ====================
+        async function fetchFromBinance(coinIds) {
+            // 过滤出有 Binance symbol 的币种和稳定币
+            const symbolsToFetch = [];
+            const stablecoins = [];
+            const coinIdToSymbol = {};
+
+            for (const coinId of coinIds) {
+                const mapping = COIN_ID_MAP[coinId];
+                if (!mapping) continue;
+                if (mapping.stablecoin) {
+                    stablecoins.push(coinId);
+                } else if (mapping.symbol) {
+                    symbolsToFetch.push(mapping.symbol);
+                    coinIdToSymbol[mapping.symbol] = coinId;
+                }
+            }
+
+            const results = [];
+
+            // 处理稳定币 (直接返回 $1)
+            for (const coinId of stablecoins) {
+                const mapping = COIN_ID_MAP[coinId];
+                results.push({
+                    id: coinId,
+                    symbol: coinId === 'tether' ? 'usdt' : 'usdc',
+                    name: mapping.name,
+                    image: mapping.image,
+                    current_price: 1.0,
+                    price_change_percentage_24h: 0,
+                    market_cap: 0,
+                    total_volume: 0
+                });
+            }
+
+            if (symbolsToFetch.length === 0) return results;
+
+            // 批量获取 24h ticker
+            const symbolsParam = JSON.stringify(symbolsToFetch);
+            const url = `${API_CONFIG.sources.binance.baseUrl}/ticker/24hr?symbols=${encodeURIComponent(symbolsParam)}`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`Binance HTTP ${response.status}`);
+            const tickers = await response.json();
+
+            for (const ticker of tickers) {
+                const coinId = coinIdToSymbol[ticker.symbol];
+                if (!coinId) continue;
+                const mapping = COIN_ID_MAP[coinId];
+                results.push({
+                    id: coinId,
+                    symbol: ticker.symbol.replace('USDT', '').toLowerCase(),
+                    name: mapping.name,
+                    image: mapping.image,
+                    current_price: parseFloat(ticker.lastPrice),
+                    price_change_percentage_24h: parseFloat(ticker.priceChangePercent),
+                    market_cap: 0,  // Binance 不提供市值
+                    total_volume: parseFloat(ticker.quoteVolume)
+                });
+            }
+
+            return results;
+        }
+
+        // ==================== 统一数据获取 (带 Fallback + 缓存去重) ====================
+        async function fetchCoinData(coinIds, forceRefresh = false) {
+            // 【优化1】缓存检查 - 60秒内返回缓存数据
+            if (!forceRefresh) {
+                const cacheKey = coinIds.sort().join(',');
+                const cached = API_CONFIG.priceDataCache[cacheKey];
+                if (cached && (Date.now() - cached.ts) < API_CONFIG.PRICE_CACHE_TTL) {
+                    console.log(`[Cache] 使用缓存价格数据 (${coinIds.length}个币种)`);
+                    appState.lastUsedAPI = API_CONFIG.sources[API_CONFIG.currentSource]?.name + ' (Cached)';
+                    updateAPIStatusDisplay();
+                    return cached.data;
+                }
+            }
+
+            // 【优化2】去重 - 避免重复查询同一币种
+            const uniqueCoinIds = [...new Set(coinIds)];
+            console.log(`[API] 请求 ${uniqueCoinIds.length} 个币种 (原始${coinIds.length}个,去重后减少${coinIds.length - uniqueCoinIds.length}个)`);
+
+            const sourceOrder = ['coingecko', 'binance'];
+
+            for (const sourceKey of sourceOrder) {
+                if (isSourceCoolingDown(sourceKey)) {
+                    console.log(`[API] ${sourceKey} 冷却中，跳过`);
+                    continue;
+                }
+
+                try {
+                    let data;
+                    if (sourceKey === 'coingecko') {
+                        data = await fetchFromCoinGecko(uniqueCoinIds);
+                    } else {
+                        data = await fetchFromBinance(uniqueCoinIds);
+                    }
+
+                    // 【优化3】保存缓存
+                    const cacheKey = uniqueCoinIds.sort().join(',');
+                    API_CONFIG.priceDataCache[cacheKey] = { ts: Date.now(), data };
+
+                    markSourceSuccess(sourceKey);
+                    appState.lastUsedAPI = API_CONFIG.sources[sourceKey].name;
+                    updateAPIStatusDisplay();
+                    return data;
+                } catch (error) {
+                    console.warn(`[API] ${sourceKey} 失败:`, error.message);
+                    markSourceFail(sourceKey);
+                }
+            }
+
+            // 全部失败
+            console.error('[API] 所有数据源均失败');
+            appState.lastUsedAPI = 'Failed';
+            const el = document.getElementById('api-source');
+            if (el) el.innerHTML = `API: Disconnected <span style="color:var(--accent-red);">●</span>`;
+            return [];
+        }
+
+        // ==================== 图表数据获取 (带 Fallback + 增强缓存) ====================
+        async function fetchChartData(coinId, days) {
+            const cacheKey = `${coinId}_${days}`;
+            const cached = API_CONFIG.chartCache[cacheKey];
+            // 【优化4】延长缓存有效期为5分钟,减少重复请求
+            if (cached && (Date.now() - cached.ts) < API_CONFIG.CHART_CACHE_TTL) {
+                console.log(`[Cache] 使用缓存图表数据: ${coinId} (${days}天)`);
+                return cached.data;
+            }
+
+            // 优先尝试 CoinGecko (因为历史数据更完整)
+            if (!isSourceCoolingDown('coingecko')) {
+                try {
+                    const url = `${API_CONFIG.sources.coingecko.baseUrl}/coins/${coinId}/market_chart?vs_currency=usd&days=${days}`;
+                    const resp = await fetch(url);
+                    if (resp.status === 429) throw new Error('Rate limited');
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const data = await resp.json();
+                    API_CONFIG.chartCache[cacheKey] = { ts: Date.now(), data };
+                    markSourceSuccess('coingecko');
+                    return data;
+                } catch (e) {
+                    console.warn('[Chart] CoinGecko 失败:', e.message);
+                    markSourceFail('coingecko');
+                }
+            }
+
+            // Fallback: Binance Klines
+            if (!isSourceCoolingDown('binance')) {
+                try {
+                    const mapping = COIN_ID_MAP[coinId];
+                    if (!mapping || !mapping.symbol) throw new Error('无 Binance 映射');
+
+                    // 计算 interval 和 limit
+                    let interval = '1h';
+                    let limit = days * 24;
+                    if (days === 1) { interval = '5m'; limit = 288; }
+                    else if (days <= 7) { interval = '1h'; limit = days * 24; }
+                    else if (days <= 30) { interval = '4h'; limit = days * 6; }
+                    else { interval = '1d'; limit = days; }
+
+                    const url = `${API_CONFIG.sources.binance.baseUrl}/klines?symbol=${mapping.symbol}&interval=${interval}&limit=${limit}`;
+                    const resp = await fetch(url);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const klines = await resp.json();
+
+                    // 转换为 CoinGecko 格式
+                    const prices = klines.map(k => [k[0], parseFloat(k[4])]);  // [timestamp, close]
+                    const data = { prices };
+                    API_CONFIG.chartCache[cacheKey] = { ts: Date.now(), data };
+                    markSourceSuccess('binance');
+                    return data;
+                } catch (e) {
+                    console.warn('[Chart] Binance 失败:', e.message);
+                    markSourceFail('binance');
+                }
+            }
+
+            throw new Error('所有图表数据源均失败');
+        }
+
+        async function initApp() {
+            if (window.location.protocol === 'file:') {
+                const warningDiv = document.createElement('div');
+                warningDiv.style.cssText = 'position:fixed;top:20px;right:20px;background:#F59E0B;color:#fff;padding:12px 16px;border-radius:8px;z-index:10000;max-width:300px;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
+                warningDiv.innerHTML = '⚠️ 检测到直接打开文件，建议使用localhost服务器运行以获得完整功能。<br><small style="opacity:0.9;">在终端运行: python3 -m http.server 8000</small>';
+                document.body.appendChild(warningDiv);
+                setTimeout(() => warningDiv.remove(), 10000);
+            }
+
+            try {
+                let portfolio = await idbGetKV('userPortfolio');
+                let snapshots = await getNetworthSnapshots();
+                let usedPreloaded = false;
+
+                // 恢复图表时间周期
+                const savedChartDays = parseInt(localStorage.getItem('chartDays'));
+                if ([1, 7, 30, 90].includes(savedChartDays)) {
+                    appState.currentChartDays = savedChartDays;
+                    // 同步 UI 按钮状态
+                    setTimeout(() => {
+                        document.querySelectorAll('.time-btn').forEach(btn => {
+                            btn.classList.toggle('active', btn.textContent.includes(
+                                savedChartDays === 1 ? '1D' : savedChartDays === 7 ? '1W' : savedChartDays === 30 ? '1M' : '3M'
+                            ));
+                        });
+                    }, 100);
+                }
+
+                if (!Array.isArray(portfolio) || portfolio.length === 0) {
+                    portfolio = PRELOADED_DATA.portfolio;
+                    await idbPutKV('userPortfolio', portfolio);
+                    usedPreloaded = true;
+                }
+
+                if (!Array.isArray(snapshots) || snapshots.length === 0) {
+                    await idbPutSnapshots(PRELOADED_DATA.snapshots);
+                    usedPreloaded = true;
+                }
+
+                if (usedPreloaded) {
+                    snapshots = await getNetworthSnapshots();
+                }
+
+                appState.portfolio = portfolio.map(p => ({
+                    ...p,
+                    averagePrice: p.averagePrice || 0,
+                    platform: p.platform || ''
+                }));
+
+                const topCoins = await idbGetKV('userTopCoins');
+                if (Array.isArray(topCoins)) appState.topCoins = topCoins;
+
+                const topCoinsMode = await idbGetKV('userTopCoinsMode');
+                if (topCoinsMode === 'auto' || topCoinsMode === 'manual') appState.topCoinsMode = topCoinsMode;
+            } catch (e) {
+                console.warn('Load DB failed, fallback to default', e);
+                appState.portfolio = PRELOADED_DATA.portfolio;
+            }
+
+            fetchRealTimeExchangeRate();
+
+            // 加载链上地址
+            await loadWatchedAddresses();
+
+            // 加载云同步配置
+            loadSyncConfig();
+
+            await renderPortfolioForm();
+            await updateSnapshotDisplay();
+
+            startRefreshTimer();
+            refreshDashboardData();
+
+            setTimeout(() => {
+                if (appState.currentView === 'wallet') {
+                    renderPortfolioPieChart();
+
+                }
+            }, 1000);
+
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('top-coins-menu');
+                if (menu && !e.target.closest('.coin-config-btn') && !e.target.closest('#top-coins-menu')) {
+                    menu.style.display = 'none';
+                }
+            });
+        }
+
+        function startRefreshTimer() {
+            const circle = document.querySelector('.progress-ring__circle');
+            const radius = circle.r.baseVal.value;
+            const circumference = radius * 2 * Math.PI;
+            circle.style.strokeDasharray = `${circumference} ${circumference}`;
+
+            let timeLeft = REFRESH_SECONDS;
+            clearInterval(refreshInterval);
+            refreshInterval = setInterval(() => {
+                timeLeft--;
+                const offset = circumference - (timeLeft / REFRESH_SECONDS) * circumference;
+                circle.style.strokeDashoffset = offset;
+                if (timeLeft <= 0) {
+                    refreshDashboardData();
+                    timeLeft = REFRESH_SECONDS;
+                }
+            }, 1000);
+        }
+
+        async function refreshDashboardData() {
+            const allIds = [...new Set([...appState.portfolio.map(c => c.id), ...appState.topCoins])];
+            const data = await fetchCoinData(allIds);
+            lastFetchedApiData = data;
+
+            let totalBalance = 0;
+            assetsData = [];
+
+            let totalChange24h = 0;
+            let positiveCount = 0;
+            let negativeCount = 0;
+
+            const holdingsMap = new Map();
+
+            // 合并手动持仓
+            appState.portfolio.forEach(holding => {
+                if (holding.amount > 0) {
+                    const existing = holdingsMap.get(holding.id);
+                    if (existing) {
+                        existing.amount += holding.amount;
+                        if (holding.platform) {
+                            if (!existing.platforms) existing.platforms = existing.platform ? [existing.platform] : [];
+                            if (!existing.platforms.includes(holding.platform)) existing.platforms.push(holding.platform);
+                        }
+                    } else {
+                        holdingsMap.set(holding.id, { ...holding, platforms: holding.platform ? [holding.platform] : [] });
+                    }
+                }
+            });
+
+            // 合并链上地址持仓
+            const onChainItems = getOnChainPortfolioItems();
+            onChainItems.forEach(holding => {
+                if (holding.amount > 0) {
+                    const existing = holdingsMap.get(holding.id);
+                    if (existing) {
+                        existing.amount += holding.amount;
+                        if (holding.platform) {
+                            if (!existing.platforms) existing.platforms = [];
+                            if (!existing.platforms.includes(holding.platform)) existing.platforms.push(holding.platform);
+                        }
+                    } else {
+                        holdingsMap.set(holding.id, { ...holding, platforms: holding.platform ? [holding.platform] : [] });
+                    }
+                }
+            });
+
+            data.forEach(coin => {
+                const holding = holdingsMap.get(coin.id);
+                if (holding && holding.amount > 0) {
+                    const value = coin.current_price * holding.amount;
+                    if (!isValidPositiveNumber(value)) return;
+
+                    totalBalance += value;
+                    assetsData.push({
+                        name: coin.name, symbol: coin.symbol, amount: holding.amount,
+                        price: coin.current_price, value: value, change24h: coin.price_change_percentage_24h,
+                        platforms: holding.platforms || []
+                    });
+
+                    const changeValue = value * (coin.price_change_percentage_24h / 100);
+                    totalChange24h += changeValue;
+                    if (coin.price_change_percentage_24h >= 0) positiveCount++; else negativeCount++;
+                }
+            });
+
+            document.getElementById('total-balance').innerText = formatCurrency(totalBalance);
+            appState.currentTotalBalanceUSD = totalBalance;
+
+            const totalChangePercent = totalBalance > 0 ? (totalChange24h / totalBalance) * 100 : 0;
+            const changeElement = document.getElementById('total-change');
+            if (changeElement) {
+                changeElement.className = `stat-change ${totalChange24h >= 0 ? 'up' : 'down'}`;
+                changeElement.innerText = `${totalChange24h >= 0 ? '+' : ''}${formatCurrency(totalChange24h)} (${totalChangePercent >= 0 ? '+' : ''}${totalChangePercent.toFixed(2)}%)`;
+            }
+
+            saveDailySnapshot(totalBalance);
+            renderTopCards(data);
+
+            if (appState.currentView === 'market') {
+                renderMarketOverview(data, totalBalance, totalChange24h, positiveCount, negativeCount);
+                renderPortfolioStats(data);
+            }
+
+            if (!chartInstance) switchChartCoin(appState.currentChartCoin);
+        }
+
+        function renderTopCards(apiData) {
+            const container = document.getElementById('top-cards-container');
+            while (container.children.length > 1) container.removeChild(container.lastChild);
+
+            let coinsToShow = [];
+
+            if (appState.topCoinsMode === 'manual' && appState.topCoins.length > 0) {
+                coinsToShow = appState.topCoins.slice(0, 3).map(coinId => {
+                    const coinData = apiData.find(c => c.id === coinId);
+                    if (!coinData) return null;
+                    return { id: coinId, coinData: coinData };
+                }).filter(item => item !== null);
+            } else {
+                const coinValues = [];
+                const holdingsMap = new Map();
+                appState.portfolio.forEach(holding => {
+                    if (holding.amount > 0) {
+                        const existing = holdingsMap.get(holding.id);
+                        if (existing) existing.amount += holding.amount;
+                        else holdingsMap.set(holding.id, { ...holding });
+                    }
+                });
+
+                holdingsMap.forEach((holding, coinId) => {
+                    const coinData = apiData.find(c => c.id === coinId);
+                    if (coinData && holding.amount > 0) {
+                        const value = coinData.current_price * holding.amount;
+                        if (isValidPositiveNumber(value)) {
+                            coinValues.push({ id: coinId, value: value, coinData: coinData });
+                        }
+                    }
+                });
+
+                coinValues.sort((a, b) => b.value - a.value);
+                coinsToShow = coinValues.slice(0, 3);
+            }
+
+            coinsToShow.forEach(item => {
+                const coinData = item.coinData;
+                const isUp = coinData.price_change_percentage_24h >= 0;
+                const isActive = appState.currentChartCoin === item.id;
+
+                const card = document.createElement('div');
+                card.className = `stat-card ${isActive ? 'active-coin' : ''}`;
+                card.setAttribute('data-coin-id', item.id);
+                card.onclick = () => switchChartCoin(item.id);
+                card.innerHTML = `
+                    <div class="stat-header">
+                        <span style="font-size:13px; color:var(--text-muted); text-transform:uppercase;">${coinData.name}</span>
+                        <div class="icon-box" style="background:rgba(255,255,255,0.1);">
+                            <img src="${coinData.image}" style="width:20px;">
+                        </div>
+                    </div>
+                    <div class="stat-value">${formatCurrency(coinData.current_price)}</div>
+                    <div class="stat-change ${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${coinData.price_change_percentage_24h.toFixed(2)}%</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ==================== 恐惧与贪婪指数 ====================
+        let fearGreedData = null;
+        let fearGreedCacheTime = 0;
+
+        async function fetchFearGreedIndex() {
+            // 【优化5】恐惧贪婪指数缓存30分钟
+            if (fearGreedData && (Date.now() - fearGreedCacheTime) < API_CONFIG.FNG_CACHE_TTL) {
+                console.log('[Cache] 使用缓存恐惧贪婪指数');
+                renderFearGreedIndex();
+                return;
+            }
+
+            try {
+                const resp = await fetch('https://api.alternative.me/fng/?limit=1');
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                if (data && data.data && data.data[0]) {
+                    fearGreedData = data.data[0];
+                    fearGreedCacheTime = Date.now();
+                    renderFearGreedIndex();
+                }
+            } catch (error) {
+                console.warn('[FNG] 获取恐惧与贪婪指数失败:', error);
+            }
+        }
+
+        function renderFearGreedIndex() {
+            if (!fearGreedData) return;
+
+            const value = parseInt(fearGreedData.value);
+            const classification = fearGreedData.value_classification;
+            const timestamp = parseInt(fearGreedData.timestamp) * 1000;
+
+            // 更新文本
+            const valueEl = document.getElementById('fng-value-text');
+            const classEl = document.getElementById('fng-classification-text');
+
+            if (valueEl) {
+                let color = '#FBBF24';
+                if (value <= 25) color = '#F87171';
+                else if (value <= 45) color = '#FB923C';
+                else if (value <= 55) color = '#FBBF24';
+                else if (value <= 75) color = '#A3E635';
+                else color = '#34D399';
+
+                valueEl.innerText = value;
+                valueEl.style.color = color;
+            }
+
+            if (classEl) {
+                const classMap = {
+                    'Extreme Fear': '极度恐惧',
+                    'Fear': '恐惧',
+                    'Neutral': '中性',
+                    'Greed': '贪婪',
+                    'Extreme Greed': '极度贪婪'
+                };
+                classEl.innerText = classMap[classification] || classification;
+            }
+
+            // 更新进度条游标位置
+            const indicatorEl = document.getElementById('fng-indicator');
+            if (indicatorEl) {
+                indicatorEl.style.left = `${value}%`;
+            }
+
+            // 更新时间
+            const timeEl = document.getElementById('fng-update-time');
+            if (timeEl) {
+                const date = new Date(timestamp);
+                timeEl.innerText = `更新于: ${date.toLocaleDateString()}`;
+            }
+        }
+
+
+
+        function renderMarketOverview(apiData, totalBalance, totalChange24h, positiveCount, negativeCount) {
+            const container = document.getElementById('market-overview');
+            if (!container) return;
+
+            const uniqueCoins = new Set(appState.portfolio.filter(p => p.amount > 0).map(p => p.id)).size;
+            const avgChange24h = apiData.length > 0 ? apiData.reduce((sum, coin) => sum + (coin.price_change_percentage_24h || 0), 0) / apiData.length : 0;
+
+            container.innerHTML = `
+                <div style="background:var(--bg-hover); padding:16px; border-radius:12px; border:1px solid var(--border-color);">
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; font-weight:600;">持仓币种数</div>
+                    <div style="font-size:24px; font-weight:700; color:var(--accent-cyan);">${uniqueCoins}</div>
+                </div>
+                <div style="background:var(--bg-hover); padding:16px; border-radius:12px; border:1px solid var(--border-color);">
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; font-weight:600;">24h 盈亏</div>
+                    <div style="font-size:24px; font-weight:700; color:${totalChange24h >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                        ${totalChange24h >= 0 ? '+' : ''}${formatCurrency(totalChange24h)}
+                    </div>
+                </div>
+                <div style="background:var(--bg-hover); padding:16px; border-radius:12px; border:1px solid var(--border-color);">
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; font-weight:600;">上涨/下跌</div>
+                    <div style="font-size:20px; font-weight:700;">
+                        <span style="color:var(--accent-green);">${positiveCount}</span>
+                        <span style="color:var(--text-muted); margin:0 8px;">/</span>
+                        <span style="color:var(--accent-red);">${negativeCount}</span>
+                    </div>
+                </div>
+                <div style="background:var(--bg-hover); padding:16px; border-radius:12px; border:1px solid var(--border-color);">
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; font-weight:600;">平均24h变化</div>
+                    <div style="font-size:24px; font-weight:700; color:${avgChange24h >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                        ${avgChange24h >= 0 ? '+' : ''}${avgChange24h.toFixed(2)}%
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPortfolioStats(apiData) {
+            const container = document.getElementById('portfolio-stats');
+            if (!container) return;
+
+            const holdingsMap = new Map();
+            appState.portfolio.forEach(holding => {
+                if (holding.amount > 0) {
+                    const existing = holdingsMap.get(holding.id);
+                    if (existing) {
+                        existing.amount += holding.amount;
+                        if (holding.averagePrice > 0) {
+                            if (existing.averagePrice > 0) {
+                                const totalAmount = existing.amount;
+                                const totalCost = existing.averagePrice * (existing.amount - holding.amount) + holding.averagePrice * holding.amount;
+                                existing.averagePrice = totalAmount > 0 ? totalCost / totalAmount : 0;
+                            } else {
+                                existing.averagePrice = holding.averagePrice;
+                            }
+                        }
+                    } else {
+                        holdingsMap.set(holding.id, { ...holding });
+                    }
+                }
+            });
+
+            const coinStats = [];
+            holdingsMap.forEach((holding, coinId) => {
+                const coinData = apiData.find(c => c.id === coinId);
+                if (!coinData) return;
+                const currentValue = coinData.current_price * holding.amount;
+                const cost = (holding.averagePrice || 0) * holding.amount;
+                const profit = currentValue - cost;
+                const profitPercent = cost > 0 ? (profit / cost) * 100 : 0;
+                if (isValidPositiveNumber(currentValue)) {
+                    coinStats.push({
+                        name: coinData.name, symbol: coinData.symbol, value: currentValue,
+                        cost: cost, profit: profit, profitPercent: profitPercent,
+                        change24h: coinData.price_change_percentage_24h || 0
+                    });
+                }
+            });
+
+            coinStats.sort((a, b) => b.value - a.value);
+
+            if (coinStats.length === 0) {
+                container.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px;">暂无持仓数据</div>';
+                return;
+            }
+
+            container.innerHTML = coinStats.map(stat => `
+                <div style="background:var(--bg-hover); padding:16px; border-radius:12px; border:1px solid var(--border-color);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <div style="font-weight:600;font-size:16px;">${stat.symbol.toUpperCase()}</div>
+                        <div style="font-size:12px;color:var(--text-muted);">${stat.name}</div>
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">当前价值</div>
+                        <div style="font-size:20px;font-weight:700;color:var(--accent-cyan);">${formatCurrency(stat.value)}</div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+                        <div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">成本</div>
+                            <div style="font-size:14px;font-weight:600;">${formatCurrency(stat.cost)}</div>
+                        </div>
+                        <div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">盈亏</div>
+                            <div style="font-size:14px;font-weight:600;color:${stat.profit >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                                ${stat.profit >= 0 ? '+' : ''}${formatCurrency(stat.profit)}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;">
+                        <div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">收益率</div>
+                            <div style="font-size:14px;font-weight:600;color:${stat.profitPercent >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                                ${stat.profitPercent >= 0 ? '+' : ''}${stat.profitPercent.toFixed(2)}%
+                            </div>
+                        </div>
+                        <div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">24h变化</div>
+                            <div style="font-size:14px;font-weight:600;color:${stat.change24h >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                                ${stat.change24h >= 0 ? '+' : ''}${stat.change24h.toFixed(2)}%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadChartData(coinId, days) {
+            try {
+                const data = await fetchChartData(coinId, days);
+                const timestamps = data.prices.map(d => d[0]);
+                const prices = data.prices.map(d => d[1]);
+                renderChart(timestamps, prices, days);
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadNetWorthData(days) {
+            try {
+                // 【优化】1W/1M/3M 周期总是使用 API 计算最新数据，确保反映当前持仓
+                if (days >= 7) {
+                    await loadNetWorthDataFromAPI(days);
+                    return;
+                }
+
+                // 1D 周期：优先使用快照 + 实时数据
+                let snapshots = await getNetworthSnapshots();
+                const now = Date.now();
+                const startTs = now - (days * 24 * 3600000);
+                snapshots = snapshots
+                    .filter(s => s.ts >= startTs && s.ts <= now)
+                    .filter(s => isValidPositiveNumber(s.value) && s.value > 0)
+                    .sort((a, b) => a.ts - b.ts);
+
+                const minDataPoints = 2; // 1D 只需要 2 个点
+
+                if (snapshots.length < minDataPoints) {
+                    await loadNetWorthDataFromAPI(days);
+                    return;
+                }
+
+                let currentValue = appState.currentTotalBalanceUSD || 0;
+                if (!isValidPositiveNumber(currentValue) || currentValue === 0) {
+                    const balanceElement = document.getElementById('total-balance');
+                    if (balanceElement && balanceElement.innerText !== 'Loading...') {
+                        const displayedValue = parseFloat(balanceElement.innerText.replace(/[^\d.]/g, '')) || 0;
+                        if (appState.currency === 'CNY' && displayedValue > 0) {
+                            currentValue = displayedValue / (appState.exchangeRate || 7.0);
+                        } else currentValue = displayedValue;
+                    }
+                }
+
+                if (isValidPositiveNumber(currentValue) && currentValue > 0) {
+                    const lastSnapshot = snapshots[snapshots.length - 1];
+                    if (!lastSnapshot || (now - lastSnapshot.ts > 3600000)) {
+                        snapshots.push({ ts: now, value: currentValue });
+                    }
+                }
+
+                const sampledSnapshots = sampleSnapshots(snapshots, days);
+                if (sampledSnapshots.length === 0) {
+                    if (isValidPositiveNumber(currentValue)) renderChart([now], [currentValue], days);
+                    return;
+                }
+
+                const timestamps = sampledSnapshots.map(s => s.ts);
+                const values = sampledSnapshots.map(s => s.value);
+                renderChart(timestamps, values, days);
+            } catch (error) {
+                console.error('加载净值数据失败:', error);
+                const currentValue = appState.currentTotalBalanceUSD || 0;
+                if (isValidPositiveNumber(currentValue) && currentValue > 0) {
+                    renderChart([Date.now()], [currentValue], days);
+                }
+            }
+        }
+
+        async function loadNetWorthDataFromAPI(days) {
+            try {
+                const portfolio = appState.portfolio.filter(p => p.amount > 0);
+                const onChainItems = getOnChainPortfolioItems(); // 【修复】合并链上观察地址
+
+                if (portfolio.length === 0 && onChainItems.length === 0) {
+                    const currentValue = parseFloat(document.getElementById('total-balance')?.innerText.replace(/[^\d.]/g, '')) || 0;
+                    if (!isValidPositiveNumber(currentValue)) return;
+                    renderChart([Date.now()], [currentValue], days);
+                    return;
+                }
+
+                const holdingsMap = new Map();
+                // 合并手动持仓
+                portfolio.forEach(coin => {
+                    if (coin.amount > 0) {
+                        const existing = holdingsMap.get(coin.id);
+                        if (existing) existing.amount += coin.amount;
+                        else holdingsMap.set(coin.id, { ...coin });
+                    }
+                });
+                // 【修复】合并链上地址持仓
+                onChainItems.forEach(item => {
+                    if (item.amount > 0) {
+                        const existing = holdingsMap.get(item.id);
+                        if (existing) existing.amount += item.amount;
+                        else holdingsMap.set(item.id, { id: item.id, amount: item.amount });
+                    }
+                });
+                const uniqueCoins = Array.from(holdingsMap.values());
+
+                const now = Date.now();
+                const startTs = now - (days * 24 * 3600000);
+                const requiredDays = days === 1 ? 1 : (days === 7 ? 7 : (days === 30 ? 30 : 90));
+                const stablecoins = ['usd-coin', 'tether'];
+                const priceDataMap = {};
+
+                // 【优化7】批量收集需要请求的币种,减少API调用次数
+                const coinsNeedingFetch = [];
+
+                for (const coin of uniqueCoins) {
+                    const coinId = coin.id;
+                    if (stablecoins.includes(coinId)) {
+                        const prices = [];
+                        const ninetyDaysAgo = now - (90 * 24 * 60 * 60 * 1000);
+                        for (let day = 0; day <= 90; day++) {
+                            const timestamp = ninetyDaysAgo + (day * 24 * 60 * 60 * 1000);
+                            prices.push([timestamp, 1.0]);
+                        }
+                        priceDataMap[coinId] = prices;
+                        continue;
+                    }
+
+                    let foundCache = false;
+                    const possibleDays = [90, 30, 7, 1];
+
+                    for (const cacheDays of possibleDays) {
+                        const cacheKey = `${coinId}_${cacheDays}`;
+                        const cached = API_CONFIG.chartCache[cacheKey];
+
+                        if (!cached || !cached.data || !cached.data.prices || !Array.isArray(cached.data.prices) || cached.data.prices.length === 0) continue;
+
+                        if (cacheDays === 90 || cacheDays >= requiredDays) {
+                            priceDataMap[coinId] = cached.data.prices;
+                            foundCache = true;
+                            break;
+                        } else {
+                            const filteredPrices = cached.data.prices.filter(([ts]) => ts >= startTs);
+                            if (filteredPrices.length > 0) {
+                                priceDataMap[coinId] = filteredPrices;
+                                foundCache = true;
+                                break;
+                            } else if (cached.data.prices.length > 0) {
+                                const firstPrice = cached.data.prices[0];
+                                if (firstPrice && firstPrice[1]) {
+                                    const extendedPrices = [[startTs, firstPrice[1]], ...cached.data.prices.filter(([ts]) => ts > startTs)];
+                                    priceDataMap[coinId] = extendedPrices;
+                                    foundCache = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if (!foundCache) {
+                        coinsNeedingFetch.push(coinId);
+                    }
+                }
+
+                // 【优化8】批量延迟请求,避免并发过多
+                if (coinsNeedingFetch.length > 0) {
+                    console.log(`[API优化] 需要请求${coinsNeedingFetch.length}个币种的历史数据，采用节流策略`);
+                    for (let i = 0; i < coinsNeedingFetch.length; i++) {
+                        const coinId = coinsNeedingFetch[i];
+                        try {
+                            const apiDays = requiredDays === 1 ? 1 : (requiredDays === 7 ? 7 : (requiredDays === 30 ? 30 : 90));
+                            const data = await fetchChartData(coinId, apiDays);
+                            if (data && data.prices && Array.isArray(data.prices) && data.prices.length > 0) {
+                                priceDataMap[coinId] = data.prices;
+                            }
+                            // 每请求一个币种后延迟200ms,避免触发限流
+                            if (i < coinsNeedingFetch.length - 1) {
+                                await new Promise(r => setTimeout(r, 200));
+                            }
+                        } catch (e) {
+                            console.warn(`${coinId} fetchChartData failed:`, e);
+                        }
+                    }
+                }
+
+                if (Object.keys(priceDataMap).length === 0) {
+                    const currentValue = appState.currentTotalBalanceUSD || 0;
+                    if (isValidPositiveNumber(currentValue)) renderChart([now], [currentValue], days);
+                    return;
+                }
+
+                const allTimestamps = new Set();
+                Object.values(priceDataMap).forEach(prices => {
+                    prices.forEach(([ts]) => {
+                        if (ts >= startTs && ts <= now) allTimestamps.add(ts);
+                    });
+                });
+
+                const sortedTimestamps = Array.from(allTimestamps).sort((a, b) => a - b);
+                const dataPoints = [];
+
+                for (const timestamp of sortedTimestamps) {
+                    let totalValue = 0;
+                    let hasValidData = false;
+
+                    for (const coin of uniqueCoins) {
+                        const coinPrices = priceDataMap[coin.id];
+                        if (!coinPrices || coinPrices.length === 0) continue;
+
+                        let price = null;
+                        for (let i = coinPrices.length - 1; i >= 0; i--) {
+                            if (coinPrices[i][0] <= timestamp) {
+                                price = coinPrices[i][1];
+                                break;
+                            }
+                        }
+
+                        if (price === null && coinPrices.length > 0) price = coinPrices[0][1];
+
+                        if (price !== null && isValidPositiveNumber(price) && isValidPositiveNumber(coin.amount)) {
+                            totalValue += price * coin.amount;
+                            hasValidData = true;
+                        }
+                    }
+
+                    if (hasValidData && isValidPositiveNumber(totalValue) && totalValue > 0) {
+                        dataPoints.push({ ts: timestamp, value: totalValue });
+                    }
+                }
+
+                // 【修复】将最后一个数据点的 value 替换为当前实时净资产（与卡片一致），保持时间戳不变
+                const currentLiveValue = appState.currentTotalBalanceUSD;
+                if (dataPoints.length > 0 && isValidPositiveNumber(currentLiveValue) && currentLiveValue > 0) {
+                    dataPoints[dataPoints.length - 1].value = currentLiveValue;
+                }
+
+                if (dataPoints.length > 0) {
+                    const sampled = sampleSnapshots(dataPoints, days);
+                    const timestamps = sampled.map(d => d.ts);
+                    const values = sampled.map(d => d.value);
+                    renderChart(timestamps, values, days);
+
+                    // 【优化】自动保存快照（仅 1W/1M/3M 周期，带 1 小时节流）
+                    if (days >= 7) {
+                        const lastAutoSave = parseInt(localStorage.getItem('lastAutoSnapshotSave') || '0');
+                        const oneHour = 60 * 60 * 1000;
+                        if (Date.now() - lastAutoSave > oneHour) {
+                            // 按天去重，只保留每天最后一个数据点
+                            const dailyMap = new Map();
+                            dataPoints.forEach(dp => {
+                                const dateKey = new Date(dp.ts).toDateString();
+                                dailyMap.set(dateKey, dp);
+                            });
+                            const dailySnapshots = Array.from(dailyMap.values());
+
+                            if (dailySnapshots.length > 0) {
+                                idbPutSnapshots(dailySnapshots).then(() => {
+                                    localStorage.setItem('lastAutoSnapshotSave', Date.now().toString());
+                                    updateSnapshotDisplay();
+                                }).catch(e => console.warn('自动保存快照失败:', e));
+                            }
+                        }
+                    }
+                } else {
+                    const currentValue = appState.currentTotalBalanceUSD || 0;
+                    if (isValidPositiveNumber(currentValue) && currentValue > 0) renderChart([now], [currentValue], days);
+                }
+            } catch (e) {
+                console.error('API load net worth failed:', e);
+                const currentValue = appState.currentTotalBalanceUSD || 0;
+                if (isValidPositiveNumber(currentValue) && currentValue > 0) renderChart([Date.now()], [currentValue], days);
+            }
+        }
+
+        function sampleSnapshots(snapshots, days) {
+            if (!Array.isArray(snapshots) || snapshots.length === 0) return snapshots;
+            const sorted = [...snapshots].sort((a, b) => a.ts - b.ts);
+            if (sorted.length <= 1) return sorted;
+
+            const sampled = [];
+            const now = Date.now();
+
+            if (days === 1) {
+                const oneHour = 60 * 60 * 1000;
+                const startTime = now - (24 * oneHour);
+                const hourGroups = new Map();
+                sorted.forEach(snap => {
+                    if (snap.ts >= startTime) {
+                        const hour = Math.floor(snap.ts / oneHour);
+                        if (!hourGroups.has(hour)) hourGroups.set(hour, []);
+                        hourGroups.get(hour).push(snap);
+                    }
+                });
+
+                hourGroups.forEach((group, hour) => {
+                    if (group.length === 1) sampled.push(group[0]);
+                    else {
+                        const targetTime = hour * oneHour;
+                        const closest = group.reduce((prev, curr) => Math.abs(curr.ts - targetTime) < Math.abs(prev.ts - targetTime) ? curr : prev);
+                        sampled.push(closest);
+                    }
+                });
+
+                if (sorted[0].ts < startTime) sampled.unshift(sorted[0]);
+                sampled.push(sorted[sorted.length - 1]);
+
+            } else if (days === 7 || days === 30 || days === 90) {
+                const oneDay = 24 * 60 * 60 * 1000;
+                const startTime = now - (days * oneDay);
+                const dayGroups = new Map();
+                sorted.forEach(snap => {
+                    if (snap.ts >= startTime && snap.ts <= now) {
+                        const date = new Date(snap.ts);
+                        date.setHours(0, 0, 0, 0);
+                        const dayKey = date.getTime();
+                        if (!dayGroups.has(dayKey)) dayGroups.set(dayKey, []);
+                        dayGroups.get(dayKey).push(snap);
+                    }
+                });
+
+                dayGroups.forEach((group, dayKey) => {
+                    if (group.length === 1) sampled.push(group[0]);
+                    else {
+                        const closest = group.reduce((prev, curr) => {
+                            const prevDiff = Math.abs(prev.ts - dayKey);
+                            const currDiff = Math.abs(curr.ts - dayKey);
+                            return currDiff < prevDiff ? curr : prev;
+                        });
+                        sampled.push(closest);
+                    }
+                });
+
+                if (sorted.length > 0) {
+                    const first = sorted[0];
+                    const last = sorted[sorted.length - 1];
+                    if (first.ts >= startTime && !sampled.some(s => s.ts === first.ts)) sampled.unshift(first);
+                    if (last.ts <= now && !sampled.some(s => s.ts === last.ts)) sampled.push(last);
+                }
+            } else {
+                if (sorted.length <= 100) return sorted;
+                const step = Math.ceil(sorted.length / 100);
+                sampled.push(sorted[0]);
+                for (let i = step; i < sorted.length - step; i += step) sampled.push(sorted[i]);
+                if (sampled[sampled.length - 1].ts !== sorted[sorted.length - 1].ts) sampled.push(sorted[sorted.length - 1]);
+            }
+
+            return sampled.sort((a, b) => a.ts - b.ts).filter((item, index, self) => index === 0 || item.ts !== self[index - 1].ts);
+        }
+
+        function renderChart(timestamps, prices, days) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(34, 211, 238, 0.25)');
+            gradient.addColorStop(1, 'rgba(34, 211, 238, 0)');
+
+            const chartTimestamps = timestamps;
+            const chartDays = days;
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timestamps,
+                    datasets: [{
+                        data: prices,
+                        borderColor: '#22D3EE',
+                        backgroundColor: gradient,
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.5,
+                        spanGaps: true,
+                        pointRadius: new Array(prices.length).fill(0),
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: new Array(prices.length).fill('transparent'),
+                        pointBorderColor: new Array(prices.length).fill('transparent'),
+                        pointBorderWidth: new Array(prices.length).fill(0),
+                        pointHoverBackgroundColor: '#0B0B0F',
+                        pointHoverBorderColor: '#22D3EE',
+                        pointHoverBorderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false, axis: 'x' },
+                    onHover: (event, activeElements) => {
+                        event.native.target.style.cursor = activeElements.length > 0 ? 'pointer' : 'default';
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: true, mode: 'index', intersect: false,
+                            backgroundColor: 'rgba(20, 20, 24, 0.95)', titleColor: '#FFFFFF', bodyColor: '#22D3EE',
+                            borderColor: '#22D3EE', borderWidth: 1, padding: 12, displayColors: false,
+                            titleFont: { family: 'Inter, sans-serif', size: 12, weight: 600 },
+                            bodyFont: { family: 'Inter, sans-serif', size: 14, weight: 700 },
+                            callbacks: {
+                                title: (items) => {
+                                    const date = new Date(chartTimestamps[items[0].dataIndex]);
+                                    return chartDays === 1 ? date.toLocaleTimeString() : date.toLocaleDateString();
+                                },
+                                label: (ctx) => formatCurrency(ctx.raw)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { display: true, grid: { display: false }, ticks: { display: false } },
+                        y: { position: 'right', grid: { color: '#27272A', borderDash: [4, 4], lineWidth: 1 }, ticks: { color: '#9CA3AF', font: { family: 'Inter, sans-serif', size: 11, weight: 500 }, padding: 8, callback: function (value) { return formatCompactCurrency(value); } }, border: { display: false } }
+                    }
+                }
+            });
+
+            const chartCanvas = document.getElementById('mainChart');
+            let hoveredIndex = -1;
+
+            const lineDiv = document.createElement('div');
+            lineDiv.style.cssText = 'position:absolute;width:1px;background:#22D3EE;opacity:0.6;pointer-events:none;display:none;z-index:10;';
+            const chartContainer = chartCanvas.parentElement;
+            if (chartContainer) {
+                if (getComputedStyle(chartContainer).position === 'static') chartContainer.style.position = 'relative';
+                chartContainer.appendChild(lineDiv);
+            }
+
+            chartCanvas.addEventListener('mousemove', (e) => {
+                const rect = chartCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const chartArea = chartInstance.chartArea;
+                if (x < chartArea.left || x > chartArea.right || y < chartArea.top || y > chartArea.bottom) {
+                    if (hoveredIndex !== -1) { hoveredIndex = -1; updateChartPoints(); }
+                    lineDiv.style.display = 'none';
+                    return;
+                }
+
+                const xScale = chartInstance.scales.x;
+                const dataLength = prices.length;
+                let minDistance = Infinity;
+                let closestIndex = -1;
+                const maxDistance = 30;
+
+                for (let i = 0; i < dataLength; i++) {
+                    const xPos = xScale.getPixelForValue(i);
+                    const distance = Math.abs(x - xPos);
+                    if (distance < minDistance) { minDistance = distance; closestIndex = i; }
+                }
+
+                if (closestIndex >= 0 && minDistance <= maxDistance) {
+                    const closestXPos = xScale.getPixelForValue(closestIndex);
+                    const containerRect = chartContainer.getBoundingClientRect();
+                    const chartRect = chartCanvas.getBoundingClientRect();
+                    const relativeX = closestXPos + (chartRect.left - containerRect.left);
+                    lineDiv.style.left = relativeX + 'px';
+                    const topOffset = chartArea.top + (chartRect.top - containerRect.top);
+                    lineDiv.style.top = topOffset + 'px';
+                    lineDiv.style.height = (chartArea.bottom - chartArea.top) + 'px';
+                    lineDiv.style.display = 'block';
+                    if (closestIndex !== hoveredIndex) { hoveredIndex = closestIndex; updateChartPoints(); }
+                } else {
+                    lineDiv.style.display = 'none';
+                    if (hoveredIndex !== -1) { hoveredIndex = -1; updateChartPoints(); }
+                }
+            });
+
+            chartCanvas.addEventListener('mouseleave', () => {
+                lineDiv.style.display = 'none';
+                hoveredIndex = -1;
+                updateChartPoints();
+            });
+
+            function updateChartPoints() {
+                if (!chartInstance) return;
+                const dataset = chartInstance.data.datasets[0];
+                const dataLength = dataset.data.length;
+                const originalPointRadius = 0;
+
+                if (!dataset.pointRadius || dataset.pointRadius.length !== dataLength) dataset.pointRadius = new Array(dataLength).fill(originalPointRadius);
+                else dataset.pointRadius.fill(originalPointRadius);
+
+                if (!dataset.pointBackgroundColor || dataset.pointBackgroundColor.length !== dataLength) dataset.pointBackgroundColor = new Array(dataLength).fill('transparent');
+                else dataset.pointBackgroundColor.fill('transparent');
+
+                if (!dataset.pointBorderColor || dataset.pointBorderColor.length !== dataLength) dataset.pointBorderColor = new Array(dataLength).fill('transparent');
+                else dataset.pointBorderColor.fill('transparent');
+
+                if (!dataset.pointBorderWidth || dataset.pointBorderWidth.length !== dataLength) dataset.pointBorderWidth = new Array(dataLength).fill(0);
+                else dataset.pointBorderWidth.fill(0);
+
+                if (hoveredIndex >= 0 && hoveredIndex < dataLength) {
+                    dataset.pointRadius[hoveredIndex] = 6;
+                    dataset.pointBackgroundColor[hoveredIndex] = '#0B0B0F';
+                    dataset.pointBorderColor[hoveredIndex] = '#22D3EE';
+                    dataset.pointBorderWidth[hoveredIndex] = 3;
+                }
+                chartInstance.update('none');
+            }
+        }
+
+        function switchChartCoin(id) {
+            appState.currentChartCoin = id;
+            document.getElementById('chart-title').innerText = id === 'networth' ? 'Net Worth' : id.toUpperCase();
+
+            document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active-coin'));
+            if (id === 'networth') {
+                const networthCard = document.getElementById('networth-card');
+                if (networthCard) networthCard.classList.add('active-coin');
+            } else {
+                const targetCard = document.querySelector(`.stat-card[data-coin-id="${id}"]`);
+                if (targetCard) targetCard.classList.add('active-coin');
+            }
+
+            document.getElementById('snapshot-controls').style.display = id === 'networth' ? 'flex' : 'none';
+            if (id === 'networth') loadNetWorthData(appState.currentChartDays);
+            else loadChartData(id, appState.currentChartDays);
+        }
+
+        function changeTimeRange(days, btn) {
+            appState.currentChartDays = days;
+            localStorage.setItem('chartDays', days.toString()); // 持久化时间周期
+            document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            switchChartCoin(appState.currentChartCoin);
+        }
+
+        // [DELETED] recalculateHistoryBasedOnCurrentPortfolio function removed - auto snapshot now handles this
+        const _deletedRecalcFunction = true;
+        async function _unusedRecalcPlaceholder() {
+            // Placeholder for deleted function
+        }
+
+
+
+
+
+        function toggleCurrency(e) {
+            e.stopPropagation();
+            appState.currency = appState.currency === 'USD' ? 'CNY' : 'USD';
+            document.getElementById('currency-display').innerText = appState.currency;
+            refreshDashboardData();
+            if (appState.currentChartCoin === 'networth') loadNetWorthData(appState.currentChartDays);
+            else loadChartData(appState.currentChartCoin, appState.currentChartDays);
+        }
+
+        function toggleTopCoinsMenu(e) {
+            e.stopPropagation();
+            const menu = document.getElementById('top-coins-menu');
+            if (menu.style.display === 'block') {
+                menu.style.display = 'none';
+            } else {
+                const checklist = document.getElementById('top-coins-checklist');
+                checklist.innerHTML = '';
+
+                const holdingsMap = new Map();
+                appState.portfolio.forEach(p => {
+                    if (p.amount <= 0) return;
+                    const existing = holdingsMap.get(p.id);
+                    if (existing) {
+                        existing.amount += p.amount;
+                        if (p.platform && p.platform.trim()) {
+                            if (!existing.platforms) existing.platforms = [];
+                            if (!existing.platforms.includes(p.platform.trim())) existing.platforms.push(p.platform.trim());
+                        }
+                    } else {
+                        holdingsMap.set(p.id, { ...p, platforms: p.platform && p.platform.trim() ? [p.platform.trim()] : [] });
+                    }
+                });
+
+                const sortedCoins = Array.from(holdingsMap.keys()).sort();
+                sortedCoins.forEach(coinId => {
+                    const holding = holdingsMap.get(coinId);
+                    const label = document.createElement('label');
+                    label.style.cssText = 'display:flex;align-items:center;padding:10px;cursor:pointer;color:#fff;font-size:13px;';
+
+                    const chk = document.createElement('input');
+                    chk.type = 'checkbox';
+                    chk.checked = appState.topCoins.includes(coinId);
+                    chk.style.marginRight = '10px';
+                    chk.onchange = async () => {
+                        if (chk.checked) {
+                            if (appState.topCoins.length >= 3) { alert("最多选择3个币种"); chk.checked = false; return; }
+                            appState.topCoins.push(coinId);
+                            appState.topCoinsMode = 'manual';
+                        } else {
+                            appState.topCoins = appState.topCoins.filter(id => id !== coinId);
+                            if (appState.topCoins.length === 0) appState.topCoinsMode = 'auto';
+                        }
+                        await idbPutKV('userTopCoins', appState.topCoins);
+                        await idbPutKV('userTopCoinsMode', appState.topCoinsMode);
+                        const allIds = [...new Set([...appState.portfolio.map(c => c.id), ...appState.topCoins])];
+                        const data = await fetchCoinData(allIds);
+                        lastFetchedApiData = data;
+                        renderTopCards(data);
+                    };
+
+                    const coinName = COIN_LABELS[coinId] || coinId;
+                    const platformText = holding.platforms && holding.platforms.length > 0 ? ` (${holding.platforms.join(', ')})` : '';
+                    label.appendChild(chk);
+                    label.appendChild(document.createTextNode(coinName + platformText));
+                    checklist.appendChild(label);
+                });
+
+                const rect = e.target.getBoundingClientRect();
+                menu.style.top = (rect.bottom + 5) + 'px';
+                menu.style.left = (rect.right - 280) + 'px';
+                menu.style.display = 'block';
+            }
+        }
+
+        async function switchView(viewName, btn) {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+            document.getElementById(`view-${viewName}`).classList.add('active-view');
+            appState.currentView = viewName;
+
+            if (viewName === 'wallet') {
+                renderPortfolioPieChart();
+
+            } else if (viewName === 'market') {
+                await refreshDashboardData();
+                fetchFearGreedIndex();
+            }
+        }
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open('cryptoDashDB', 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots', { keyPath: 'ts' });
+                    if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = (e) => reject(e);
+            });
+        }
+        async function idbGetKV(key) {
+            const db = await openDB();
+            return new Promise(resolve => {
+                const req = db.transaction('kv', 'readonly').objectStore('kv').get(key);
+                req.onsuccess = () => resolve(req.result ? req.result.value : null);
+                req.onerror = () => resolve(null);
+            });
+        }
+        async function idbPutKV(key, value) {
+            const db = await openDB();
+            return new Promise(resolve => {
+                const req = db.transaction('kv', 'readwrite').objectStore('kv').put({ key, value });
+                req.onsuccess = () => resolve();
+            });
+        }
+        async function getNetworthSnapshots() {
+            const db = await openDB();
+            return new Promise(resolve => {
+                const req = db.transaction('snapshots', 'readonly').objectStore('snapshots').getAll();
+                req.onsuccess = () => resolve(req.result || []);
+            });
+        }
+        async function idbPutSnapshots(arr) {
+            if (!arr || arr.length === 0) return;
+            const db = await openDB();
+            const tx = db.transaction('snapshots', 'readwrite');
+            const store = tx.objectStore('snapshots');
+            arr.forEach(item => store.put(item));
+            return new Promise((resolve, reject) => {
+                tx.oncomplete = () => { db.close(); resolve(); };
+                tx.onerror = () => { db.close(); reject(tx.error); };
+            });
+        }
+
+        let lastSnapshotTime = 0;
+        const SNAPSHOT_INTERVAL = 5 * 60 * 1000;
+
+        async function saveDailySnapshot(value) {
+            if (!isValidPositiveNumber(value)) return;
+            const now = Date.now();
+            const d = new Date(); d.setHours(0, 0, 0, 0);
+            const dailyTs = d.getTime();
+
+            const todaySnapshots = await getNetworthSnapshots();
+            const hasTodaySnapshot = todaySnapshots.some(s => {
+                const snapDate = new Date(s.ts);
+                snapDate.setHours(0, 0, 0, 0);
+                return snapDate.getTime() === dailyTs;
+            });
+
+            if (!hasTodaySnapshot || (now - lastSnapshotTime > SNAPSHOT_INTERVAL)) {
+                const db = await openDB();
+                const tx = db.transaction('snapshots', 'readwrite');
+                const store = tx.objectStore('snapshots');
+                store.put({ ts: now, value }); // 【修复】使用实时时间戳，恢复 1D 高密度
+                lastSnapshotTime = now;
+            }
+
+            const allSnapshots = await getNetworthSnapshots();
+            const thirtyDaysAgo = now - (30 * 24 * 3600000);
+            const ninetyDaysAgo = now - (90 * 24 * 3600000);
+            const removeCutoff = now - (365 * 24 * 3600000);
+
+            const snapshotsToDelete = [];
+            allSnapshots.forEach(snapshot => {
+                if (!isValidPositiveNumber(snapshot.value)) { snapshotsToDelete.push(snapshot.ts); return; }
+                if (snapshot.ts < thirtyDaysAgo) {
+                    const isDailySnapshot = (snapshot.ts % (24 * 3600000)) === 0;
+                    if (!isDailySnapshot) { snapshotsToDelete.push(snapshot.ts); return; }
+                    if (snapshot.ts < removeCutoff) { snapshotsToDelete.push(snapshot.ts); return; }
+                }
+                if (snapshot.ts > now + (24 * 3600000)) { snapshotsToDelete.push(snapshot.ts); return; }
+            });
+
+            if (snapshotsToDelete.length > 0) {
+                const cleanupDb = await openDB();
+                const cleanupTx = cleanupDb.transaction('snapshots', 'readwrite');
+                const cleanupStore = cleanupTx.objectStore('snapshots');
+                snapshotsToDelete.forEach(ts => cleanupStore.delete(ts));
+                await new Promise(resolve => { cleanupTx.oncomplete = () => resolve(); cleanupTx.onerror = () => resolve(); });
+                cleanupDb.close();
+            }
+        }
+        async function updateSnapshotDisplay() {
+            const snaps = await getNetworthSnapshots();
+            const el = document.getElementById('last-snapshot');
+            if (snaps.length) {
+                const last = new Date(snaps[snaps.length - 1].ts);
+                el.innerText = `上次快照: ${last.toLocaleDateString()}`;
+            }
+        }
+
+        async function renderPortfolioForm() {
+            const form = document.getElementById('portfolio-form');
+            form.innerHTML = '';
+
+            if (appState.portfolio.length === 0) {
+                form.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px;">暂无持仓数据，请点击"添加币种"或使用"批量导入"功能</div>';
+                return;
+            }
+
+            for (const entry of appState.portfolio) {
+                const item = document.createElement('div');
+                item.className = 'portfolio-item';
+                const opts = AVAILABLE_COINS.map(c => `<option value="${c}" ${c === entry.id ? 'selected' : ''}>${COIN_LABELS[c] || c}</option>`).join('');
+                const avgPrice = entry.averagePrice || 0;
+                const platform = entry.platform || '';
+
+                item.innerHTML = `
+                    <div class="portfolio-coin-name">
+                        <label class="portfolio-coin-label">Coin</label>
+                        <select class="portfolio-select" onchange="updatePortfolioItem(this)">${opts}</select>
+                    </div>
+                    <div class="portfolio-input-wrapper">
+                        <label class="portfolio-input-label">Amount</label>
+                        <input type="number" class="portfolio-input amount-input" step="any" min="0" value="${entry.amount}" oninput="updatePortfolioItem(this)">
+                    </div>
+                    <div class="portfolio-input-wrapper">
+                        <label class="portfolio-input-label">Avg Price (USD)</label>
+                        <input type="number" class="portfolio-input price-input" step="any" min="0" value="${avgPrice}" oninput="updatePortfolioItem(this)" placeholder="0.00">
+                    </div>
+                    <div class="portfolio-input-wrapper">
+                        <label class="portfolio-input-label">Platform (可选)</label>
+                        <input type="text" class="portfolio-input platform-input" value="${platform}" oninput="updatePortfolioItem(this)" placeholder="如: Binance, Coinbase">
+                    </div>
+                    <button class="portfolio-remove-icon" onclick="removePortfolioItem(this)" style="align-self: end; margin-bottom: 0;"><i class="ri-delete-bin-5-line"></i></button>
+                `;
+                form.appendChild(item);
+            }
+        }
+
+        function addPortfolioRow() {
+            appState.portfolio.push({ id: 'bitcoin', amount: 0, averagePrice: 0, platform: '' });
+            renderPortfolioForm();
+        }
+        function removePortfolioItem(btn) {
+            const idx = Array.from(document.getElementById('portfolio-form').children).indexOf(btn.closest('.portfolio-item'));
+            appState.portfolio.splice(idx, 1);
+            renderPortfolioForm();
+            savePortfolio();
+        }
+        function updatePortfolioItem(el) {
+            const item = el.closest('.portfolio-item');
+            const idx = Array.from(document.getElementById('portfolio-form').children).indexOf(item);
+            if (idx < 0 || idx >= appState.portfolio.length) return;
+            const sel = item.querySelector('select').value;
+            const amt = parseFloat(item.querySelector('.amount-input').value) || 0;
+            const avgPrice = parseFloat(item.querySelector('.price-input').value) || 0;
+            const platform = (item.querySelector('.platform-input')?.value || '').trim();
+            appState.portfolio[idx] = { id: sel, amount: amt, averagePrice: avgPrice, platform: platform };
+        }
+        async function savePortfolio() {
+            await idbPutKV('userPortfolio', appState.portfolio);
+            refreshDashboardData();
+            renderPortfolioPieChart();
+
+            alert("持仓已保存");
+        }
+
+        function showBatchImportDialog() {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:1999;';
+            const dialog = document.createElement('div');
+            dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--bg-panel);border:1px solid var(--border-color);border-radius:16px;padding:24px;z-index:2000;max-width:600px;width:90%;max-height:80vh;overflow-y:auto;';
+            dialog.onclick = (e) => e.stopPropagation();
+            const closeDialog = () => { overlay.remove(); dialog.remove(); };
+            overlay.onclick = closeDialog;
+            window.closeBatchImportDialog = closeDialog;
+
+            dialog.innerHTML = `
+                <h3 style="margin-top:0;margin-bottom:20px;color:var(--accent-cyan);">批量导入持仓</h3>
+                <div style="margin-bottom:20px;">
+                    <p style="color:var(--text-muted);font-size:13px;margin-bottom:10px;">支持格式：每行一个币种，格式为：币种ID,数量,均价(可选),平台(可选)</p>
+                    <textarea id="batch-import-text" placeholder="bitcoin,0.5,45000,Binance&#10;ethereum,2.5,3000,Coinbase" style="width:100%;height:200px;background:#000;border:1px solid var(--border-color);border-radius:8px;padding:12px;color:#fff;font-family:monospace;font-size:13px;resize:vertical;"></textarea>
+                </div>
+                <div style="margin-bottom:20px;">
+                    <label style="display:block;margin-bottom:8px;color:var(--text-muted);font-size:12px;">或上传CSV文件：</label>
+                    <input type="file" id="csv-import-file" accept=".csv" style="width:100%;padding:8px;background:var(--bg-active);border:1px solid var(--border-color);border-radius:6px;color:#fff;cursor:pointer;">
+                </div>
+                <div style="display:flex;gap:12px;justify-content:flex-end;">
+                    <button class="btn-secondary" onclick="window.closeBatchImportDialog()">取消</button>
+                    <button class="btn-primary" onclick="processBatchImport()">导入</button>
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+            document.body.appendChild(dialog);
+
+            document.getElementById('csv-import-file').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => { document.getElementById('batch-import-text').value = event.target.result; };
+                reader.readAsText(file);
+            });
+        }
+
+        function processBatchImport() {
+            const text = document.getElementById('batch-import-text').value.trim();
+            if (!text) { alert('请输入要导入的数据'); return; }
+            const lines = text.split('\n').filter(line => line.trim());
+            const newItems = [];
+            const errors = [];
+
+            lines.forEach((line, index) => {
+                const parts = line.split(',').map(p => p.trim());
+                if (parts.length < 2) { errors.push(`第${index + 1}行格式错误：需要至少币种ID和数量`); return; }
+                const coinId = parts[0].toLowerCase();
+                const amount = parseFloat(parts[1]);
+                const avgPrice = parts[2] ? parseFloat(parts[2]) : 0;
+                const platform = parts[3] || '';
+
+                if (!AVAILABLE_COINS.includes(coinId)) { errors.push(`第${index + 1}行：币种 "${coinId}" 不在支持列表中`); return; }
+                if (isNaN(amount) || amount < 0) { errors.push(`第${index + 1}行：数量无效`); return; }
+
+                const existingIndex = appState.portfolio.findIndex(p => p.id === coinId && p.platform === platform);
+                if (existingIndex >= 0) {
+                    appState.portfolio[existingIndex].amount += amount;
+                    if (avgPrice > 0 && (!appState.portfolio[existingIndex].averagePrice || appState.portfolio[existingIndex].averagePrice === 0)) {
+                        appState.portfolio[existingIndex].averagePrice = avgPrice;
+                    }
+                } else {
+                    newItems.push({ id: coinId, amount: amount, averagePrice: avgPrice, platform: platform });
+                }
+            });
+
+            if (errors.length > 0) alert('导入过程中发现错误：\n' + errors.join('\n'));
+            appState.portfolio.push(...newItems);
+            if (window.closeBatchImportDialog) window.closeBatchImportDialog();
+            renderPortfolioForm();
+            savePortfolio();
+            alert(`成功导入 ${newItems.length} 个新币种，${lines.length - newItems.length} 个已累加到现有持仓`);
+        }
+
+        function exportPortfolioCSV() {
+            if (appState.portfolio.length === 0) { alert('暂无持仓数据可导出'); return; }
+            const csv = 'Coin,Amount,AvgPrice,Platform\n' + appState.portfolio.map(p => `${p.id},${p.amount},${p.averagePrice || 0},${p.platform || ''}`).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `portfolio_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        }
+
+        function showBackupDialog() {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:1999;';
+            const dialog = document.createElement('div');
+            dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--bg-panel);border:1px solid var(--border-color);border-radius:16px;padding:24px;z-index:2000;max-width:500px;width:90%;';
+            dialog.onclick = (e) => e.stopPropagation();
+            const closeDialog = () => { overlay.remove(); dialog.remove(); };
+            overlay.onclick = closeDialog;
+            window.closeBackupDialog = closeDialog;
+
+            dialog.innerHTML = `
+                <h3 style="margin-top:0;margin-bottom:20px;color:var(--accent-cyan);">数据备份与恢复</h3>
+                <div style="display:flex;flex-direction:column;gap:15px;">
+                    <button class="btn-primary" onclick="backupAllData()" style="width:100%;">
+                        <i class="ri-download-2-line"></i> 备份所有数据
+                    </button>
+                    <button class="btn-secondary" onclick="restoreFromBackup()" style="width:100%;">
+                        <i class="ri-upload-2-line"></i> 从备份恢复
+                    </button>
+                    <div style="margin-top:10px;padding-top:15px;border-top:1px solid var(--border-color);">
+                        <p style="color:var(--text-muted);font-size:12px;margin-bottom:10px;">备份包含：持仓数据、快照历史、设置</p>
+                    </div>
+                </div>
+                <div style="margin-top:20px;display:flex;justify-content:flex-end;">
+                    <button class="btn-secondary" onclick="window.closeBackupDialog()">关闭</button>
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+            document.body.appendChild(dialog);
+        }
+
+        async function backupAllData() {
+            try {
+                const portfolio = await idbGetKV('userPortfolio') || [];
+                const topCoins = await idbGetKV('userTopCoins') || [];
+                const snapshots = await getNetworthSnapshots() || [];
+                const backup = { version: '1.0', timestamp: Date.now(), portfolio, topCoins, snapshots };
+                const json = JSON.stringify(backup, null, 2);
+                const blob = new Blob([json], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `crypto_dashboard_backup_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                alert('备份成功！');
+                if (window.closeBackupDialog) window.closeBackupDialog();
+            } catch (e) { alert('备份失败：' + e.message); }
+        }
+
+        async function restoreFromBackup() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                    const text = await file.text();
+                    const backup = JSON.parse(text);
+                    if (!confirm('恢复备份将覆盖当前所有数据，确定继续吗？')) return;
+                    if (backup.portfolio) {
+                        appState.portfolio = backup.portfolio.map(p => ({ ...p, averagePrice: p.averagePrice || 0, platform: p.platform || '' }));
+                        await idbPutKV('userPortfolio', appState.portfolio);
+                    }
+                    if (backup.topCoins) {
+                        appState.topCoins = backup.topCoins;
+                        await idbPutKV('userTopCoins', appState.topCoins);
+                    }
+                    if (backup.snapshots && Array.isArray(backup.snapshots)) await idbPutSnapshots(backup.snapshots);
+                    alert('恢复成功！页面将刷新。');
+                    location.reload();
+                } catch (e) { alert('恢复失败：' + e.message); }
+            };
+            input.click();
+        }
+
+        let pieChartInstance = null;
+        async function renderPortfolioPieChart() {
+            const canvas = document.getElementById('portfolio-pie-chart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (pieChartInstance) pieChartInstance.destroy();
+
+            let apiData = lastFetchedApiData;
+            if (!apiData || apiData.length === 0) {
+                const portfolioIds = appState.portfolio.filter(p => p.amount > 0).map(p => p.id);
+                if (portfolioIds.length === 0) {
+                    const parent = canvas.parentElement;
+                    if (parent) parent.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px;">暂无持仓数据</div>';
+                    return;
+                }
+                apiData = await fetchCoinData(portfolioIds);
+                lastFetchedApiData = apiData;
+            }
+
+            const holdingsMap = new Map();
+            appState.portfolio.forEach(entry => {
+                if (entry.amount <= 0) return;
+                const existing = holdingsMap.get(entry.id);
+                if (existing) {
+                    existing.amount += entry.amount;
+                    if (entry.platform && entry.platform.trim()) {
+                        if (!existing.platforms) existing.platforms = [];
+                        if (!existing.platforms.includes(entry.platform.trim())) existing.platforms.push(entry.platform.trim());
+                    }
+                } else {
+                    holdingsMap.set(entry.id, { ...entry, platforms: entry.platform && entry.platform.trim() ? [entry.platform.trim()] : [] });
+                }
+            });
+
+            const portfolioData = [];
+            const colors = ['#22D3EE', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#14B8A6', '#F97316', '#6366F1'];
+
+            let colorIndex = 0;
+            holdingsMap.forEach((entry, coinId) => {
+                const coinData = apiData.find(c => c.id === coinId);
+                if (!coinData) return;
+                const value = coinData.current_price * entry.amount;
+                if (!isValidPositiveNumber(value)) return;
+                portfolioData.push({ label: coinData.symbol.toUpperCase(), value: value, color: colors[colorIndex % colors.length], name: coinData.name, platforms: entry.platforms || [] });
+                colorIndex++;
+            });
+
+            // Fix: Sort portfolioData BEFORE rendering so labels match the pie chunks
+            portfolioData.sort((a, b) => b.value - a.value);
+
+            if (portfolioData.length === 0) {
+                const parent = canvas.parentElement;
+                if (parent) parent.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px;">暂无持仓数据</div>';
+                return;
+            }
+
+            const total = portfolioData.reduce((sum, item) => sum + item.value, 0);
+            if (!isValidPositiveNumber(total)) {
+                const parent = canvas.parentElement;
+                if (parent) parent.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px;">暂无有效持仓数据</div>';
+                return;
+            }
+            const labels = portfolioData.map(d => d.label);
+            const values = portfolioData.map(d => d.value);
+            const backgroundColors = portfolioData.map(d => d.color);
+
+            pieChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: labels, datasets: [{ data: values, backgroundColor: backgroundColors, borderWidth: 0, hoverOffset: 4 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const value = context.parsed;
+                                    const percent = ((value / total) * 100).toFixed(2);
+                                    const item = portfolioData[context.dataIndex];
+                                    const platformText = item.platforms && item.platforms.length > 0 ? ` | 平台: ${item.platforms.join(', ')}` : '';
+                                    return `${context.label}: ${formatCurrency(value)} (${percent}%)${platformText}`;
+                                }
+                            }
+                        },
+                        datalabels: {
+                            display: true,
+                            color: '#FFFFFF',
+                            font: { size: 11, weight: 'bold', family: 'Inter, sans-serif' },
+                            anchor: 'end',
+                            align: 'start',
+                            offset: 0,
+                            borderWidth: 0,
+                            borderColor: '#fff',
+                            borderRadius: 4,
+                            backgroundColor: null,
+                            padding: 0,
+                            formatter: (value, ctx) => {
+                                const percent = ((value / total) * 100).toFixed(1);
+                                if (parseFloat(percent) < 5) return null; // Hide labels for small segments
+                                return portfolioData[ctx.dataIndex].label + '\n' + percent + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels]
+            });
+
+
+
+            const legendContainer = document.getElementById('portfolio-legend');
+            if (legendContainer) {
+                legendContainer.innerHTML = '';
+                // portfolioData is already sorted now
+                portfolioData.forEach(item => {
+                    const percent = ((item.value / total) * 100).toFixed(2);
+                    const platformText = item.platforms && item.platforms.length > 0 ? `<div style="font-size: 11px; color: var(--accent-cyan); margin-top: 2px;">平台: ${item.platforms.join(', ')}</div>` : '';
+                    const div = document.createElement('div');
+                    div.className = 'legend-item';
+                    div.innerHTML = `
+                        <div class="legend-color" style="background: ${item.color};"></div>
+                        <div class="legend-info">
+                            <div><div class="legend-name">${item.label}</div><div style="font-size: 12px; color: var(--text-muted);">${item.name}</div>${platformText}</div>
+                            <div style="text-align: right;"><div style="font-weight: 600; font-size: 14px;">${formatCurrency(item.value)}</div><div class="legend-percent">${percent}%</div></div>
+                        </div>
+                    `;
+                    legendContainer.appendChild(div);
+                });
+            }
+        }
+
+
+        let exchangeRateCacheTime = 0;
+
+        async function fetchRealTimeExchangeRate() {
+            // 【优化6】汇率缓存1小时,避免频繁查询
+            if (appState.exchangeRate > 0 && (Date.now() - exchangeRateCacheTime) < API_CONFIG.EXCHANGE_RATE_CACHE_TTL) {
+                console.log('[Cache] 使用缓存汇率:', appState.exchangeRate);
+                return;
+            }
+
+            try {
+                const resp = await fetch('https://open.er-api.com/v6/latest/USD');
+                const data = await resp.json();
+                if (data.rates && data.rates.CNY) {
+                    appState.exchangeRate = data.rates.CNY;
+                    exchangeRateCacheTime = Date.now();
+                    console.log('[汇率] 更新成功:', appState.exchangeRate);
+                }
+            } catch (e) {
+                console.error('[汇率] 获取失败:', e);
+            }
+        }
+
+        function exportSnapshots() {
+            getNetworthSnapshots().then(snaps => {
+                const validSnaps = snaps.filter(s => isValidPositiveNumber(s.value));
+                const csv = 'date,value\n' + validSnaps.map(s => `${new Date(s.ts).toISOString().split('T')[0]},${s.value}`).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'history.csv';
+                a.click();
+            });
+        }
+
+        async function showSnapshotManager() {
+            const snapshots = await getNetworthSnapshots();
+            const validSnaps = snapshots.filter(s => isValidPositiveNumber(s.value)).sort((a, b) => b.ts - a.ts);
+
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:1999;';
+            const dialog = document.createElement('div');
+            dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--bg-panel);border:1px solid var(--border-color);border-radius:16px;padding:24px;z-index:2000;max-width:700px;width:90%;max-height:80vh;overflow-y:auto;';
+            dialog.onclick = (e) => e.stopPropagation();
+            const closeDialog = () => { overlay.remove(); dialog.remove(); };
+            overlay.onclick = closeDialog;
+            window.closeSnapshotManager = closeDialog;
+
+            const snapshotsList = validSnaps.slice(0, 50).map((snap, index) => {
+                const date = new Date(snap.ts);
+                return `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg-hover);border-radius:8px;margin-bottom:8px;border:1px solid var(--border-color);">
+                        <div><div style="font-weight:600;color:#fff;">${date.toLocaleDateString()} ${date.toLocaleTimeString()}</div><div style="font-size:12px;color:var(--text-muted);">${formatCurrency(snap.value)}</div></div>
+                        <button onclick="deleteSnapshot(${snap.ts})" style="background:var(--accent-red);color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;"><i class="ri-delete-bin-line"></i> 删除</button>
+                    </div>
+                `;
+            }).join('');
+
+            dialog.innerHTML = `
+                <h3 style="margin-top:0;margin-bottom:20px;color:var(--accent-cyan);">快照管理</h3>
+                <p style="color:var(--text-muted);font-size:13px;margin-bottom:15px;">共 ${validSnaps.length} 条有效快照记录（显示最近50条）</p>
+                <div id="snapshots-list" style="max-height:400px;overflow-y:auto;">${snapshotsList || '<div style="text-align:center;color:var(--text-muted);padding:40px;">暂无快照数据</div>'}</div>
+                <div style="margin-top:20px;display:flex;justify-content:flex-end;"><button class="btn-secondary" onclick="window.closeSnapshotManager()">关闭</button></div>
+            `;
+            document.body.appendChild(overlay);
+            document.body.appendChild(dialog);
+        }
+
+        async function deleteSnapshot(timestamp) {
+            if (!confirm('确定要删除这条快照记录吗？')) return;
+            const db = await openDB();
+            const tx = db.transaction('snapshots', 'readwrite');
+            tx.objectStore('snapshots').delete(timestamp);
+            tx.oncomplete = async () => {
+                if (window.closeSnapshotManager) window.closeSnapshotManager();
+                showSnapshotManager();
+                if (appState.currentChartCoin === 'networth') loadNetWorthData(appState.currentChartDays);
+                await updateSnapshotDisplay();
+            };
+        }
+
+        initApp();
+    </script>
+</body>
+
+</html>
